@@ -27,6 +27,7 @@ services:
       - "8180:8080"
     volumes:
       - ./keycloak/notewise-realm.json:/opt/keycloak/data/import/notewise-realm.json:ro
+      - ../frontend/keycloak/notewise:/opt/keycloak/themes/notewise:ro
 
 volumes:
   notewise-db-data:

@@ -2,14 +2,23 @@
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
-    '@nuxt/ui'
+    '@nuxt/ui',
+    '@pinia/nuxt'
   ],
+
+  ssr: false,
 
   devtools: {
     enabled: true
   },
 
   css: ['~/assets/css/main.css'],
+
+  router: {
+    options: {
+      hashMode: true
+    }
+  },
 
   ui: {
     eslint: {
@@ -21,8 +30,13 @@ export default defineNuxtConfig({
     }
   },
 
-  routeRules: {
-    '/': { prerender: true }
+  runtimeConfig: {
+    public: {
+      apiBaseUrl: 'http://localhost:8080',
+      keycloakUrl: 'http://localhost:8180',
+      keycloakRealm: 'notewise',
+      keycloakClientId: 'notewise-frontend'
+    }
   },
 
   compatibilityDate: '2026-06-30',
