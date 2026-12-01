@@ -15,6 +15,10 @@ public class Course {
     @Column(nullable = false)
     private String name;
 
+    private String courseNumber;
+
+    private String semester;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -39,6 +43,22 @@ public class Course {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getCourseNumber() {
+        return courseNumber;
+    }
+
+    public void setCourseNumber(String courseNumber) {
+        this.courseNumber = courseNumber;
+    }
+
+    public String getSemester() {
+        return semester;
+    }
+
+    public void setSemester(String semester) {
+        this.semester = semester;
     }
 
     public User getUser() {

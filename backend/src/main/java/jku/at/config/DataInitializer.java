@@ -37,7 +37,7 @@ public class DataInitializer implements CommandLineRunner {
         }
 
         // --- Sandy: Data Warehousing ---
-        Course dwh = createCourse(sandy, "Data Warehousing");
+        Course dwh = createCourse(sandy, "Data Warehousing", "258.401", "WS 2026/27");
 
         StudyDocument dwhVo1 = createDocument(dwh, "DWH_VO01_Einfuehrung.pdf",
                 "Ein Data Warehouse ist eine zentrale Datenbank, die Daten aus verschiedenen Quellsystemen "
@@ -60,7 +60,7 @@ public class DataInitializer implements CommandLineRunner {
                 "Aus einer zentralen Faktentabelle mit Kennzahlen und mehreren Dimensionstabellen mit beschreibenden Attributen.");
 
         // --- Sandy: Service Engineering ---
-        Course se = createCourse(sandy, "Service Engineering");
+        Course se = createCourse(sandy, "Service Engineering", "259.017", "WS 2026/27");
 
         StudyDocument seVo1 = createDocument(se, "SE_VO01_REST.pdf",
                 "REST ist ein Architekturstil für verteilte Systeme. Ressourcen werden über URLs adressiert "
@@ -73,7 +73,7 @@ public class DataInitializer implements CommandLineRunner {
         createFlashcard(seVo1, "Welche HTTP-Methode wird zum Anlegen einer Ressource verwendet?", "POST");
 
         // --- Firdes: Softwareentwicklung ---
-        Course swe = createCourse(firdes, "Softwareentwicklung");
+        Course swe = createCourse(firdes, "Softwareentwicklung", "339.158", "WS 2026/27");
 
         StudyDocument sweVo1 = createDocument(swe, "SWE_VO01_OOP.pdf",
                 "Objektorientierte Programmierung baut auf Klassen und Objekten auf. Wichtige Prinzipien sind "
@@ -86,7 +86,7 @@ public class DataInitializer implements CommandLineRunner {
         createFlashcard(sweVo1, "Nenne die drei zentralen Prinzipien der OOP.", "Kapselung, Vererbung und Polymorphie");
 
         // --- Selina: DevOps und Cloud Computing ---
-        Course devops = createCourse(selina, "DevOps und Cloud Computing");
+        Course devops = createCourse(selina, "DevOps und Cloud Computing", "258.403", "WS 2026/27");
 
         StudyDocument devopsVo1 = createDocument(devops, "DEVOPS_VO01_Container.pdf",
                 "Container verpacken eine Anwendung mit allen Abhängigkeiten in eine isolierte Einheit. "
@@ -100,7 +100,7 @@ public class DataInitializer implements CommandLineRunner {
                 "Um mehrere Container gemeinsam zu beschreiben und zu starten.");
 
         // --- Elisabeth: Advanced Business Engineering ---
-        Course abe = createCourse(elisabeth, "Advanced Business Engineering");
+        Course abe = createCourse(elisabeth, "Advanced Business Engineering", "259.012", "WS 2026/27");
 
         StudyDocument abeVo1 = createDocument(abe, "ABE_VO01_BPMN.pdf",
                 "BPMN (Business Process Model and Notation) ist ein Standard zur grafischen Modellierung von "
@@ -127,9 +127,11 @@ public class DataInitializer implements CommandLineRunner {
         });
     }
 
-    private Course createCourse(User user, String name) {
+    private Course createCourse(User user, String name, String courseNumber, String semester) {
         Course course = new Course();
         course.setName(name);
+        course.setCourseNumber(courseNumber);
+        course.setSemester(semester);
         course.setUser(user);
         user.getCourses().add(course);
         return course;
