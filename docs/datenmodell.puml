@@ -20,6 +20,8 @@ class User <<Entity>> {
 class Course <<Entity>> {
   - id: Long
   - name: String
+  - courseNumber: String
+  - semester: String
 }
 
 class StudyDocument <<Entity>> {
