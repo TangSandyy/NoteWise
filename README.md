@@ -36,11 +36,47 @@ Die PostgreSQL-Datenbank startet dabei automatisch über Docker Compose (Contain
 
 `backend/.env.example` nach `backend/.env` kopieren und den Key eintragen. Die `.env` wird nicht gepusht. Ohne Key startet die App trotzdem, nur die KI-Aufrufe funktionieren nicht.
 
+## Login mit Keycloak
+
+Keycloak läuft als eigener Container (`notewise-keycloak`) auf **http://localhost:8180** und wird über `backend/compose.yaml` gestartet. Realm, Client und Test-User werden beim ersten Start aus `backend/keycloak/notewise-realm.json` importiert.
+
+| | Wert |
+|---|---|
+| Realm | `notewise` |
+| Client (Frontend) | `notewise-frontend` |
+| Admin-Oberfläche | http://localhost:8180, Login `admin` / `admin` |
+| Test-User | `sandy`, `firdes`, `selina`, `elisabeth`, Passwort jeweils `test` |
+
+**Keycloak starten** (falls die Datenbank schon läuft, startet Spring Keycloak nicht automatisch mit):
+
+```bash
+cd backend
+docker compose up -d
+```
+
+**Beim ersten Start einmalig** (sonst kommt beim Admin-Login „HTTPS required“), ca. 30 Sekunden nach dem Start:
+
+```bash
+docker exec notewise-keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin
+docker exec notewise-keycloak /opt/keycloak/bin/kcadm.sh update realms/master -s sslRequired=NONE
+```
+
+**Keycloak zurücksetzen** (z. B. wenn sich die Realm-Datei geändert hat):
+
+```bash
+docker compose rm -sf keycloak
+docker compose up -d
+```
+
+Danach die zwei Befehle von oben nochmal ausführen.
+
 ## API testen
 
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - OpenAPI-Definition (JSON): http://localhost:8080/v3/api-docs
 - Health-Check: http://localhost:8080/actuator/health
+
+Alle `/api/...`-Endpoints brauchen einen Login. In Swagger oben rechts auf **Authorize** klicken, dann **Authorize** und mit einem Test-User anmelden (z. B. `sandy` / `test`). Nach einem Neuladen der Seite muss man sich erneut anmelden.
 
 ## Branches
 
