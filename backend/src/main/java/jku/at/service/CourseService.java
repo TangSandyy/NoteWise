@@ -36,7 +36,7 @@ public class CourseService {
 
     public CourseResponse createCourse(CourseRequest request, User user) {
         Course course = new Course();
-        course.setName(request.name());
+        applyRequest(course, request);
         course.setUser(user);
 
         return CourseResponse.from(courseRepository.save(course));
@@ -44,12 +44,19 @@ public class CourseService {
 
     public CourseResponse updateCourse(Long id, CourseRequest request, User user) {
         Course course = findOwnCourse(id, user);
-        course.setName(request.name());
+        applyRequest(course, request);
         return CourseResponse.from(course);
     }
 
     public void deleteCourse(Long id, User user) {
         courseRepository.delete(findOwnCourse(id, user));
+    }
+
+    // Übernimmt die Felder aus der Anfrage, damit Anlegen und Bearbeiten gleich funktionieren
+    private void applyRequest(Course course, CourseRequest request) {
+        course.setName(request.name());
+        course.setCourseNumber(request.courseNumber());
+        course.setSemester(request.semester());
     }
 
     // Kurse von anderen Usern gibt es für einen selbst nicht, deshalb 404 statt 403

@@ -38,14 +38,14 @@ public class CourseController {
         return courseService.getCourse(id, currentUser(jwt));
     }
 
-    // POST /api/courses  { "name": "Data Warehousing" }
+    // POST /api/courses  { "name": "Data Warehousing", "courseNumber": "258.401", "semester": "WS 2026/27" }
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CourseResponse createCourse(@Valid @RequestBody CourseRequest request, @AuthenticationPrincipal Jwt jwt) {
         return courseService.createCourse(request, currentUser(jwt));
     }
 
-    // PUT /api/courses/5  { "name": "Neuer Name" }
+    // PUT /api/courses/5  { "name": "Neuer Name", "courseNumber": "258.401", "semester": "WS 2026/27" }
     @PutMapping("/{id}")
     public CourseResponse updateCourse(@PathVariable Long id, @Valid @RequestBody CourseRequest request,
                                        @AuthenticationPrincipal Jwt jwt) {
