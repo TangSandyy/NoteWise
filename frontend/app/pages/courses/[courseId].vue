@@ -1,0 +1,74 @@
+<script setup lang="ts">
+import { courseSections } from '~/data/navigation'
+import { courses } from '~/data/notewise'
+
+const route = useRoute()
+const courseId = computed(() => String(route.params.courseId))
+const coursePath = computed(() => `/courses/${encodeURIComponent(courseId.value)}`)
+const course = computed(() => courses.find(item => item.id === courseId.value))
+const section = computed(() => courseSections.find(item => route.path.endsWith(`/${item.path}`)))
+const title = computed(() => section.value?.title ?? 'Kursübersicht')
+const sidebarOpen = ref(true)
+
+useHead({ title })
+</script>
+
+<template>
+  <div
+    class="grid min-h-[inherit] grid-cols-1"
+    :class="{ 'min-[761px]:grid-cols-[16.5rem_minmax(0,1fr)]': sidebarOpen }"
+  >
+    <aside
+      v-if="sidebarOpen"
+      id="course-sidebar"
+      class="border-b border-workspace-border bg-workspace p-4 min-[761px]:border-r min-[761px]:border-b-0"
+    >
+      <UButton
+        to="/courses"
+        color="neutral"
+        variant="outline"
+        :icon="course?.icon ?? 'i-lucide-book-open'"
+        block
+      >
+        {{ course?.name ?? `Kurs ${courseId}` }}
+      </UButton>
+
+      <nav
+        aria-label="Kursnavigation"
+        class="mt-2 flex flex-wrap gap-1 min-[761px]:mt-6 min-[761px]:grid"
+      >
+        <UButton
+          v-for="item in courseSections"
+          :key="item.path"
+          :to="`${coursePath}/${item.path}`"
+          :aria-current="section?.path === item.path ? 'page' : undefined"
+          :icon="item.icon"
+          :color="section?.path === item.path ? 'primary' : 'neutral'"
+          variant="ghost"
+          block
+          class="w-auto justify-start min-[761px]:w-full"
+        >
+          {{ item.label }}
+        </UButton>
+      </nav>
+    </aside>
+
+    <section class="flex min-w-0 flex-col bg-workspace-surface">
+      <header class="flex min-h-[4.125rem] items-center gap-2 border-b border-workspace-border bg-workspace px-[clamp(.75rem,2vw,2rem)] py-2">
+        <UButton
+          :icon="sidebarOpen ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'"
+          :aria-label="sidebarOpen ? 'Kursnavigation ausblenden' : 'Kursnavigation einblenden'"
+          :aria-expanded="sidebarOpen"
+          color="neutral"
+          variant="ghost"
+          @click="sidebarOpen = !sidebarOpen"
+        />
+        <h1 class="font-semibold">
+          {{ title }}
+        </h1>
+      </header>
+
+      <NuxtPage :page-key="route.path" />
+    </section>
+  </div>
+</template>

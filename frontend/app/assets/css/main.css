@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-serif: 'Source Serif 4', serif;
+}
+
+@theme static {
+  --color-clay-50: oklch(97.4% 0.009 48.308);
+  --color-clay-100: oklch(94.2% 0.019 52.207);
+  --color-clay-200: oklch(88.5% 0.036 51.142);
+  --color-clay-300: oklch(82.1% 0.058 50.392);
+  --color-clay-400: oklch(74.1% 0.094 47.255);
+  --color-clay-500: oklch(67.2% 0.131 38.798);
+  --color-clay-600: oklch(58.9% 0.138 37.63);
+  --color-clay-700: oklch(51.4% 0.123 37.45);
+  --color-clay-800: oklch(44.4% 0.103 36.916);
+  --color-clay-900: oklch(38.8% 0.086 36.46);
+  --color-clay-950: oklch(25.9% 0.054 38.197);
+}
+
+@theme inline {
+  --color-workspace: var(--workspace-background);
+  --color-workspace-surface: var(--workspace-surface);
+  --color-workspace-border: var(--workspace-border);
+}
+
+/* until v5 ships --ui-font-heading */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-serif);
+  }
+}
+
+:root, .light {
+  --workspace-background: #f8f8f9;
+  --workspace-surface: #fff;
+  --workspace-border: #e2e2e6;
+  --ui-primary: var(--color-clay-700);
+  --ui-text-inverted: var(--color-zinc-50);
+  --ui-bg: var(--color-zinc-100);
+  --ui-bg-muted: var(--color-zinc-200);
+  --ui-bg-elevated: var(--color-zinc-200);
+  --ui-bg-accented: var(--color-zinc-300);
+  --ui-border: var(--color-zinc-300);
+  --ui-border-muted: var(--color-zinc-300);
+  --ui-border-accented: var(--color-zinc-400);
+}
+
+.dark {
+  --workspace-background: #202024;
+  --workspace-surface: #18181b;
+  --workspace-border: #36363d;
+  --ui-bg-inverted: var(--color-zinc-50);
+  --ui-text-highlighted: var(--color-zinc-50);
+  --ui-border-inverted: var(--color-zinc-50);
+  --ui-primary: var(--color-clay-300);
+  --ui-bg-accented: var(--color-zinc-800);
+  --ui-text-inverted: var(--color-zinc-900);
+  --ui-bg: var(--color-zinc-900);
+  --ui-bg-muted: var(--color-zinc-800);
+  --ui-bg-elevated: var(--color-zinc-800);
+  --ui-border: var(--color-zinc-800);
+  --ui-border-muted: var(--color-zinc-700);
+  --ui-border-accented: var(--color-zinc-700);
+}

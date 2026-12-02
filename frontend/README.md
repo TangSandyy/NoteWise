@@ -1,13 +1,47 @@
-nah 
-# NoteWise – Frontend
+# Frontend
 
-Hier kommt das Nuxt-Projekt hin.
+Das Frontend verwendet Nuxt als Framework und nutzt dabei `Client-Side Rendering`. 
 
-Anlegen direkt in diesem Ordner, z. B.:
+## Frontend starten
+
+**Voraussetzungen**
+
+- Node.js 22 ab 22.22.3, Node.js 24 ab 24.15.0 oder Node.js 26 und neuer
+- pnpm 12.21.0
+
+**Starten**
 
 ```bash
 cd frontend
-npm create nuxt@latest .
+pnpm install
+pnpm dev
 ```
 
-Das Frontend spricht nur über die REST-API mit dem Backend (`http://localhost:8080/api/...`).
+Die Anwendung ist unter [http://localhost:3000/](http://localhost:3000/) erreichbar.
+
+## Konfiguration
+
+Für andere Umgebungen können
+
+- `NUXT_PUBLIC_API_BASE_URL`,
+- `NUXT_PUBLIC_KEYCLOAK_URL`,
+- `NUXT_PUBLIC_KEYCLOAK_REALM` und
+- `NUXT_PUBLIC_KEYCLOAK_CLIENT_ID` 
+
+über ein `env`-Datei überschrieben werden. 
+
+Für weitere Infos, siehe [Offizielle Nuxt Dokumentation](https://nuxt.com/docs/4.x/guide/going-further/runtime-config#example)
+
+Da die Seite statisch generiert wird, müssen die Werte gesetzt sein.
+
+## Frontend prüfen
+
+Führe die Prüfungen im Verzeichnis `frontend` aus.
+
+```bash
+pnpm test
+pnpm lint
+pnpm typecheck
+```
+
+Die Unit-Tests verwenden simulierte Antworten von Keycloak und der API.
