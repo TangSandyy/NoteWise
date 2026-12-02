@@ -29,7 +29,11 @@ const links = computed<ButtonProps[]>(() => [
 </script>
 
 <template>
-  <div class="nw-guest nw-welcome flex min-h-dvh flex-col">
+  <div
+    class="flex min-h-dvh flex-col bg-default
+    bg-[radial-gradient(ellipse_at_86%_22%,color-mix(in_srgb,var(--ui-primary)_8%,transparent),transparent_58%)]
+    [--ui-text-muted:var(--color-zinc-600)] dark:[--ui-text-muted:var(--color-zinc-400)]"
+  >
     <header class="border-b border-default">
       <UContainer class="flex items-center justify-between py-4">
         <NuxtLink
@@ -80,8 +84,21 @@ const links = computed<ButtonProps[]>(() => [
           />
         </template>
 
-        <div class="nw-welcome-preview rounded-3xl border border-default p-6 sm:p-10">
-          <div class="nw-welcome-stack">
+        <div
+          class="grid min-h-[clamp(17rem,34vw,28rem)] place-items-center rounded-3xl border border-default p-6
+          bg-[color:color-mix(in_srgb,var(--ui-primary)_10%,var(--ui-bg))]
+          bg-[radial-gradient(circle,color-mix(in_srgb,var(--ui-primary)_28%,transparent)_1px,transparent_1px)]
+          bg-size-[18px_18px] bg-center sm:p-10"
+        >
+          <div class="relative isolate w-full max-w-[22rem]">
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-2 -z-10 translate-y-2 -rotate-6 rounded-xl border border-accented bg-default"
+            />
+            <span
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-2 -z-10 translate-y-2 rotate-5 rounded-xl border border-accented bg-default"
+            />
             <UCard :ui="{ root: 'rounded-xl shadow-lg', header: 'px-4 py-3 sm:px-6' }">
               <template #header>
                 <div class="flex items-center gap-2 text-sm font-medium text-primary">
@@ -110,45 +127,3 @@ const links = computed<ButtonProps[]>(() => [
     </UMain>
   </div>
 </template>
-
-<style scoped>
-.nw-welcome {
-  background:
-    radial-gradient(ellipse at 86% 22%, color-mix(in srgb, var(--ui-primary) 8%, transparent), transparent 58%),
-    var(--ui-bg);
-}
-
-.nw-welcome-preview {
-  display: grid;
-  min-height: clamp(17rem, 34vw, 28rem);
-  place-items: center;
-  background:
-    radial-gradient(circle, color-mix(in srgb, var(--ui-primary) 28%, transparent) 1px, transparent 1px) center / 18px 18px,
-    color-mix(in srgb, var(--ui-primary) 10%, var(--ui-bg));
-}
-
-.nw-welcome-stack {
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 22rem);
-}
-
-.nw-welcome-stack::before,
-.nw-welcome-stack::after {
-  position: absolute;
-  z-index: -1;
-  inset: .5rem;
-  border: 1px solid var(--ui-border-accented);
-  border-radius: .75rem;
-  background: var(--ui-bg);
-  content: '';
-}
-
-.nw-welcome-stack::before {
-  transform: translateY(.5rem) rotate(-6deg);
-}
-
-.nw-welcome-stack::after {
-  transform: translateY(.5rem) rotate(5deg);
-}
-</style>

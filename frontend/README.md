@@ -1,10 +1,15 @@
 # Frontend
 
-Die Nuxt-Anwendung läuft mit `ssr: false` als Single-Page Application (SPA)
-im Browser. Pinia verwaltet den Anmeldestatus und die kursbezogenen Demodaten
-in `app/stores/`. Keycloak verwaltet weiterhin die Anmeldung und die Tokens.
+Das Frontend verwendet Nuxt als Framework und nutzt dabei `Client-Side Rendering`. 
 
-## Lokal entwickeln
+## Frontend starten
+
+**Voraussetzungen**
+
+- Node.js 22 ab 22.22.3, Node.js 24 ab 24.15.0 oder Node.js 26 und neuer
+- pnpm 12.21.0
+
+**Starten**
 
 ```bash
 cd frontend
@@ -12,28 +17,31 @@ pnpm install
 pnpm dev
 ```
 
-Die Anwendung ist unter `http://localhost:3000/` erreichbar.
+Die Anwendung ist unter [http://localhost:3000/](http://localhost:3000/) erreichbar.
 
-## Anmeldung und Registrierung
+## Konfiguration
 
-Starte [das Backend und Keycloak](../README.md#login-mit-keycloak). Die
-Startseite öffnet die Anmeldung und Registrierung direkt in Keycloak. Nach
-erfolgreicher Anmeldung öffnet sich die ursprünglich angeforderte Seite
-oder das Dashboard. Keycloak verwendet das NoteWise-Theme aus `keycloak/notewise`.
-Bei einem bereits importierten Realm wähle in Keycloak unter
-**Realm settings → Themes → Login theme** einmalig `notewise` aus, sobald
-der neue Theme-Mount aus `backend/compose.yaml` geladen ist.
+Für andere Umgebungen können
 
-Für andere Umgebungen können `NUXT_PUBLIC_API_BASE_URL`,
-`NUXT_PUBLIC_KEYCLOAK_URL`, `NUXT_PUBLIC_KEYCLOAK_REALM` und
-`NUXT_PUBLIC_KEYCLOAK_CLIENT_ID` gesetzt werden. Bei statischem Hosting müssen
-die Werte beim Generieren gesetzt sein. Die Frontend-Adresse muss auch in den
-Redirect- und CORS-Einstellungen von Keycloak und Spring erlaubt sein.
+- `NUXT_PUBLIC_API_BASE_URL`,
+- `NUXT_PUBLIC_KEYCLOAK_URL`,
+- `NUXT_PUBLIC_KEYCLOAK_REALM` und
+- `NUXT_PUBLIC_KEYCLOAK_CLIENT_ID` 
 
-## Statisch bereitstellen
+über ein `env`-Datei überschrieben werden. 
 
-Im Verzeichnis `frontend` erzeugt `pnpm generate` die Dateien für das Hosting in
-`.output/public/`. Lade den Inhalt dieses Verzeichnisses auf den statischen Webserver.
-Nuxt verwendet Hash-Routing. Bei einer URL wie `/#/kurse` lädt der Webserver
-die Startseite und der Browser öffnet die Route. Dadurch funktionieren direkte
-Links und Neuladen auch ohne eigene Rewrite-Regeln auf dem Webserver.
+Für weitere Infos, siehe [Offizielle Nuxt Dokumentation](https://nuxt.com/docs/4.x/guide/going-further/runtime-config#example)
+
+Da die Seite statisch generiert wird, müssen die Werte gesetzt sein.
+
+## Frontend prüfen
+
+Führe die Prüfungen im Verzeichnis `frontend` aus.
+
+```bash
+pnpm test
+pnpm lint
+pnpm typecheck
+```
+
+Die Unit-Tests verwenden simulierte Antworten von Keycloak und der API.
