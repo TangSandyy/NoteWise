@@ -24,10 +24,10 @@ import java.util.stream.Collectors;
 public class DocumentChatService {
 
     private static final String START_CHAT_PROMPT = """
-                                                Du bist ein pädagogischer Lernassistent. Beantworte alle folgenden
-                                                Fragen ausschließlich auf Basis des vorliegenden Dokuments. Beantworte
-                                                Fragen konkret und strukturiert. Wenn die Antwort nicht im Kontext
-                                                steht, sage das ehrlich.""";
+            Du bist ein pädagogischer Lernassistent. Beantworte alle folgenden
+            Fragen ausschließlich auf Basis des vorliegenden Dokuments. Beantworte
+            Fragen konkret und strukturiert. Wenn die Antwort nicht im Kontext
+            steht, sage das ehrlich.""";
 
     private final ChatClient chatClient;
     private final VectorStore vectorStore;
@@ -44,7 +44,7 @@ public class DocumentChatService {
                                DocumentIndexingService indexingService) {
         this.chatClient = chatClientBuilder
                 .defaultSystem(START_CHAT_PROMPT)
-                // Gedaechtnis: schickt die letzten Nachrichten des Gespraechs bei jeder Frage mit
+                // Gedächtnis: schickt die letzten Nachrichten des Gesprächs bei jeder Frage mit
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
         this.vectorStore = vectorStore;
@@ -67,10 +67,10 @@ public class DocumentChatService {
 
         if (!alreadyIndexed) {
             // Lies den Text aus, falls er noch fehlt
-            if(document.getContent() == null || document.getContent().isBlank()) {
+            if (document.getContent() == null || document.getContent().isBlank()) {
                 document.setContent(extractText(document));
                 if (document.getContent().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
                             "Im PDF wurde kein Text gefunden.");
                 }
             }
@@ -87,7 +87,6 @@ public class DocumentChatService {
 
     @Transactional(readOnly = true)
     public ChatResponse ask(Long courseId, Long documentId, String question, User user) {
-        // Dokument aufrufen
         StudyDocument document = findOwnDocument(courseId, documentId, user);
 
         // Passende Chunks aus dem Dokument abfragen
@@ -95,7 +94,7 @@ public class DocumentChatService {
                 .query(question).topK(5).filterExpression("studyDocumentId == " +
                         document.getId()).build());
 
-        if(chunks.isEmpty()) {
+        if (chunks.isEmpty()) {
             return new ChatResponse("Zu diesem Dokument wurden noch keine Inhalte gefunden");
         }
 
@@ -104,28 +103,26 @@ public class DocumentChatService {
 
         // Prompt bauen und KI fragen
         String answer = chatClient.prompt()
-                // sagt dem Gedaechtnis, zu welchem Gespraech diese Frage gehoert
+                // sagt dem Gedächtnis, zu welchem Gespröch diese Frage gehört
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(document, user)))
                 .user(u -> u.text("""
-                        Textauszüge aus dem Dokument "{fileName}":
-                        {context}
-                        
-                        Frage: {question}
-                        """)
-                    .param("fileName", document.getFileName())
-                    .param("context", context)
-                    .param("question", question))
+                                Textauszüge aus dem Dokument "{fileName}":
+                                {context}
+                                
+                                Frage: {question}
+                                """)
+                        .param("fileName", document.getFileName())
+                        .param("context", context)
+                        .param("question", question))
                 .call().content();
         return new ChatResponse(answer);
     }
 
-
-    //Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
-   /* @Transactional(readOnly = true)
-    public void resetConversation(Long documentId, User user) {
-        StudyDocument document = findOwnDocument(documentId, user);
+    @Transactional(readOnly = true)
+    public void endChat(Long courseId, Long documentId, User user) {
+        StudyDocument document = findOwnDocument(courseId, documentId, user);
         chatMemory.clear(conversationId(document, user));
-    }*/
+    }
 
     private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
         return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
@@ -138,12 +135,12 @@ public class DocumentChatService {
         try {
             return textExtractor.extractTextFromStoredPdf(document.getStoragePath());
         } catch (IOException | TikaException e) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
                     "Der Text konnte nicht aus dem PDF gelesen werden.", e);
         }
     }
 
-    // Jeder User hat pro Dokument ein eigenes Gespraech
+    // Jeder User hat pro Dokument max. ein eigenes Gespräch
     private String conversationId(StudyDocument document, User user) {
         return user.getId() + "-" + document.getId();
     }
