@@ -56,8 +56,11 @@ public class DocumentChatService {
 
     @Transactional
     public ChatResponse startChat(Long courseId, Long documentId, User user) {
-        // Prüfe, ob das Dokument zu diesem Kurs und dem eingeloggten User gehört.
+        // Prüfe, ob das Dokument zu diesem Kurs und dem eingeloggten User gehört
         StudyDocument document = findOwnDocument(courseId, documentId, user);
+
+        // Lösche bisherigen Gesprächsverlauf zu diesem Dokument, falls es noch welchen gibt
+        chatMemory.clear(conversationId(document, user));
 
         // Lies den Text vom PDF aus, falls er noch fehlt
         if(document.getContent() == null || document.getContent().isBlank()) {
@@ -76,19 +79,19 @@ public class DocumentChatService {
         return new ChatResponse("Chat gestartet. Stelle mir eine Frage zum Dokument " + document.getFileName() + "!");
     }
 
-    /* Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
-    @Transactional(readOnly = true)
+    //Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
+   /* @Transactional(readOnly = true)
     public void resetConversation(Long documentId, User user) {
         StudyDocument document = findOwnDocument(documentId, user);
         chatMemory.clear(conversationId(document, user));
-    }
+    }*/
 
     // Jeder User hat pro Dokument ein eigenes Gespraech
     private String conversationId(StudyDocument document, User user) {
         return user.getId() + "-" + document.getId();
     }
 
-    @Transactional(readOnly = true)
+    /* @Transactional(readOnly = true)
     public String ask(Long documentId, String question, User user) {
 
         // Pruefen, ob das Dokument zum User gehoert
