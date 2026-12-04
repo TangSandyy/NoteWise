@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/courses/{courseId}/documents/{documentId}chat")
+@RequestMapping("/api/courses/{courseId}/documents/{documentId}/chat")
 public class DocumentChatController {
     private final DocumentChatService documentChatService;
     private final UserService userService;
