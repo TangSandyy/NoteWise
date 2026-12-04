@@ -2,11 +2,12 @@ package jku.at.dto;
 
 import jku.at.entity.StudyDocument;
 
-// Daten, die das Backend zu einem Dokument zurückgibt (ohne den ganzen Text)
-public record StudyDocumentResponse(Long id, String fileName, Long courseId, String courseName) {
+import java.time.LocalDateTime;
+
+// Daten, die das Backend zu einem hochgeladenen Dokument zurückgibt (ohne Speicherort und ohne den ganzen Text)
+public record StudyDocumentResponse(Long id, String fileName, LocalDateTime uploadedAt) {
 
     public static StudyDocumentResponse from(StudyDocument document) {
-        return new StudyDocumentResponse(document.getId(), document.getFileName(),
-                document.getCourse().getId(), document.getCourse().getName());
+        return new StudyDocumentResponse(document.getId(), document.getFileName(), document.getUploadedAt());
     }
 }

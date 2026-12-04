@@ -10,17 +10,18 @@ skinparam class {
   BorderColor<<Zusatzziel>> #999999
   FontColor<<Zusatzziel>> #666666
 }
-hide circle
-hide methods
 
 class User <<Entity>> {
   - id: Long
+  - keycloakId: String
   - username: String
 }
 
 class Course <<Entity>> {
   - id: Long
   - name: String
+  - courseNumber: String
+  - semester: String
 }
 
 class StudyDocument <<Entity>> {

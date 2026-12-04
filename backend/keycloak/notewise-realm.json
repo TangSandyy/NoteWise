@@ -1,6 +1,7 @@
 {
   "realm": "notewise",
   "enabled": true,
+  "loginTheme": "notewise",
   "sslRequired": "none",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,

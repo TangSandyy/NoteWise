@@ -1,63 +1,59 @@
 package jku.at.controller;
 
-import jakarta.validation.Valid;
-import jku.at.dto.ChatRequest;
-import jku.at.dto.ChatResponse;
 import jku.at.dto.StudyDocumentResponse;
 import jku.at.entity.User;
-import jku.at.service.DocumentChatService;
 import jku.at.service.StudyDocumentService;
 import jku.at.service.UserService;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
-// Alle Endpoints arbeiten nur mit den Dokumenten vom eingeloggten User
+// Dokumente hängen immer an einem Kurs, deshalb steht die Kurs-ID mit in der URL
 @RestController
-@RequestMapping("/api/documents")
+@RequestMapping("/api/courses/{courseId}/documents")
 public class StudyDocumentController {
 
-    private final StudyDocumentService studyDocumentService;
-    private final DocumentChatService documentChatService;
+    private final StudyDocumentService documentService;
     private final UserService userService;
 
-    public StudyDocumentController(StudyDocumentService studyDocumentService,
-                                   DocumentChatService documentChatService,
-                                   UserService userService) {
-        this.studyDocumentService = studyDocumentService;
-        this.documentChatService = documentChatService;
+    public StudyDocumentController(StudyDocumentService documentService, UserService userService) {
+        this.documentService = documentService;
         this.userService = userService;
     }
 
-    // GET /api/documents  -> eigene Dokumente, um die ID für den Chat zu finden
+    // GET /api/courses/5/documents
     @GetMapping
-    public List<StudyDocumentResponse> getDocuments(@AuthenticationPrincipal Jwt jwt) {
-        return studyDocumentService.getDocuments(currentUser(jwt));
+    public List<StudyDocumentResponse> getDocuments(@PathVariable Long courseId, @AuthenticationPrincipal Jwt jwt) {
+        return documentService.getDocuments(courseId, currentUser(jwt));
     }
 
-    // POST /api/documents/5/index  -> Dokument für den Chat vorbereiten (einmal pro Dokument)
-    @PostMapping("/{id}/index")
+    // GET /api/courses/5/documents/3
+    @GetMapping("/{documentId}")
+    public StudyDocumentResponse getDocument(@PathVariable Long courseId, @PathVariable Long documentId,
+                                             @AuthenticationPrincipal Jwt jwt) {
+        return documentService.getDocument(courseId, documentId, currentUser(jwt));
+    }
+
+    // POST /api/courses/5/documents  (Formular mit dem PDF im Feld "file")
+    // multipart/form-data, damit Swagger einen Button zum Datei auswählen anzeigt
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public StudyDocumentResponse uploadDocument(@PathVariable Long courseId, @RequestParam("file") MultipartFile file,
+                                                @AuthenticationPrincipal Jwt jwt) {
+        return documentService.uploadDocument(courseId, file, currentUser(jwt));
+    }
+
+    // DELETE /api/courses/5/documents/3
+    @DeleteMapping("/{documentId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void indexDocument(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        studyDocumentService.index(id, currentUser(jwt));
-    }
-
-    // POST /api/documents/5/chat  { "question": "Was ist BPMN?" }
-    @PostMapping("/{id}/chat")
-    public ChatResponse chat(@PathVariable Long id, @Valid @RequestBody ChatRequest request,
-                             @AuthenticationPrincipal Jwt jwt) {
-        String answer = documentChatService.ask(id, request.question(), currentUser(jwt));
-        return new ChatResponse(answer);
-    }
-
-    // DELETE /api/documents/5/chat  -> Gesprächsverlauf zu diesem Dokument vergessen
-    @DeleteMapping("/{id}/chat")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void resetChat(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        documentChatService.resetConversation(id, currentUser(jwt));
+    public void deleteDocument(@PathVariable Long courseId, @PathVariable Long documentId,
+                               @AuthenticationPrincipal Jwt jwt) {
+        documentService.deleteDocument(courseId, documentId, currentUser(jwt));
     }
 
     private User currentUser(Jwt jwt) {

@@ -10,9 +10,5 @@ public interface StudyDocumentRepository extends JpaRepository<StudyDocument, Lo
 
     List<StudyDocument> findByCourseId(Long courseId);
 
-    // alle Dokumente aus den Kursen eines Users
-    List<StudyDocument> findByCourseUserId(Long userId);
-
-    // findet das Dokument nur, wenn sein Kurs auch diesem User gehört
-    Optional<StudyDocument> findByIdAndCourseUserId(Long id, Long userId);
+    Optional<StudyDocument> findByIdAndCourseId(Long id, Long courseId);
 }
