@@ -17,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class DocumentChatService {
@@ -83,23 +85,10 @@ public class DocumentChatService {
                 document.getFileName() + "!");
     }
 
-    //Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
-   /* @Transactional(readOnly = true)
-    public void resetConversation(Long documentId, User user) {
-        StudyDocument document = findOwnDocument(documentId, user);
-        chatMemory.clear(conversationId(document, user));
-    }*/
-
-    // Jeder User hat pro Dokument ein eigenes Gespraech
-    private String conversationId(StudyDocument document, User user) {
-        return user.getId() + "-" + document.getId();
-    }
-
-    /* @Transactional(readOnly = true)
-    public String ask(Long documentId, String question, User user) {
-
-        // Pruefen, ob das Dokument zum User gehoert
-        StudyDocument document = findOwnDocument(documentId, user);
+    @Transactional(readOnly = true)
+    public ChatResponse ask(Long courseId, Long documentId, String question, User user) {
+        // Dokument aufrufen
+        StudyDocument document = findOwnDocument(courseId, documentId, user);
 
         // Passende Chunks aus dem Dokument abfragen
         List<Document> chunks = vectorStore.similaritySearch(SearchRequest.builder()
@@ -107,14 +96,14 @@ public class DocumentChatService {
                         document.getId()).build());
 
         if(chunks.isEmpty()) {
-            return "Zu diesem Dokument wurden noch keine Inhalte gefunden";
+            return new ChatResponse("Zu diesem Dokument wurden noch keine Inhalte gefunden");
         }
 
         // Chunks zu einem Kontext zusammenbauen
         String context = chunks.stream().map(Document::getText).collect(Collectors.joining("\n---\n"));
 
         // Prompt bauen und KI fragen
-        return chatClient.prompt()
+        String answer = chatClient.prompt()
                 // sagt dem Gedaechtnis, zu welchem Gespraech diese Frage gehoert
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(document, user)))
                 .user(u -> u.text("""
@@ -127,7 +116,16 @@ public class DocumentChatService {
                     .param("context", context)
                     .param("question", question))
                 .call().content();
-    } */
+        return new ChatResponse(answer);
+    }
+
+
+    //Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
+   /* @Transactional(readOnly = true)
+    public void resetConversation(Long documentId, User user) {
+        StudyDocument document = findOwnDocument(documentId, user);
+        chatMemory.clear(conversationId(document, user));
+    }*/
 
     private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
         return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
@@ -143,5 +141,10 @@ public class DocumentChatService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Der Text konnte nicht aus dem PDF gelesen werden.", e);
         }
+    }
+
+    // Jeder User hat pro Dokument ein eigenes Gespraech
+    private String conversationId(StudyDocument document, User user) {
+        return user.getId() + "-" + document.getId();
     }
 }
