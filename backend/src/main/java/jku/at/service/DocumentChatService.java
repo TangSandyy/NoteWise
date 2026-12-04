@@ -1,8 +1,10 @@
 package jku.at.service;
 
+import jku.at.dto.ChatResponse;
 import jku.at.entity.StudyDocument;
 import jku.at.entity.User;
 import jku.at.repository.StudyDocumentRepository;
+import org.apache.tika.exception.TikaException;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -30,9 +33,15 @@ public class DocumentChatService {
     private final VectorStore vectorStore;
     private final StudyDocumentRepository studyDocumentRepository;
     private final ChatMemory chatMemory;
+    private final DocumentTextExtractorService textExtractor;
+    private final DocumentIndexingService indexingService;
 
-    public DocumentChatService(ChatClient.Builder chatClientBuilder, VectorStore vectorStore,
-                               StudyDocumentRepository studyDocumentRepository, ChatMemory chatMemory) {
+    public DocumentChatService(ChatClient.Builder chatClientBuilder,
+                               VectorStore vectorStore,
+                               StudyDocumentRepository studyDocumentRepository,
+                               ChatMemory chatMemory,
+                               DocumentTextExtractorService textExtractor,
+                               DocumentIndexingService indexingService) {
         this.chatClient = chatClientBuilder
                 .defaultSystem(START_CHAT_PROMPT)
                 // Gedaechtnis: schickt die letzten Nachrichten des Gespraechs bei jeder Frage mit
@@ -41,9 +50,33 @@ public class DocumentChatService {
         this.vectorStore = vectorStore;
         this.studyDocumentRepository = studyDocumentRepository;
         this.chatMemory = chatMemory;
+        this.textExtractor = textExtractor;
+        this.indexingService = indexingService;
     }
 
-    // Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
+    @Transactional
+    public ChatResponse startChat(Long courseId, Long documentId, User user) {
+        // Prüfe, ob das Dokument zu diesem Kurs und dem eingeloggten User gehört.
+        StudyDocument document = findOwnDocument(courseId, documentId, user);
+
+        // Lies den Text vom PDF aus, falls er noch fehlt
+        if(document.getContent() == null || document.getContent().isBlank()) {
+            document.setContent(extractText(document));
+        }
+
+        boolean alreadyIndexed = !vectorStore.similaritySearch(SearchRequest.builder()
+                .query(document.getFileName()).topK(1)
+                .filterExpression("studyDocumentId == " +
+                        document.getId()).build()).isEmpty();
+
+        if (!alreadyIndexed) {
+            indexingService.index(document);
+        }
+
+        return new ChatResponse("Chat gestartet. Stelle mir eine Frage zum Dokument " + document.getFileName() + "!");
+    }
+
+    /* Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
     @Transactional(readOnly = true)
     public void resetConversation(Long documentId, User user) {
         StudyDocument document = findOwnDocument(documentId, user);
@@ -87,12 +120,21 @@ public class DocumentChatService {
                     .param("context", context)
                     .param("question", question))
                 .call().content();
-    }
+    } */
 
-    private StudyDocument findOwnDocument(Long documentId, User user) {
-        return studyDocumentRepository.findById(documentId)
+    private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
+        return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
                 .filter(doc -> doc.getCourse().getUser().getId().equals(user.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument mit ID " + documentId +
                         " nicht gefunden"));
+    }
+
+    private String extractText(StudyDocument document) {
+        try {
+            return textExtractor.extractTextFromStoredPdf(document.getStoragePath());
+        } catch (IOException | TikaException e) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Der Text konnte nicht aus dem PDF gelesen werden.", e);
+        }
     }
 }
