@@ -16,7 +16,7 @@ public class DocumentChatController {
     private final DocumentChatService documentChatService;
     private final UserService userService;
 
-    public DocumentchatController(DocumentChatService documentChatService, UserService userService) {
+    public DocumentChatController(DocumentChatService documentChatService, UserService userService) {
         this.documentChatService = documentChatService;
         this.userService = userService;
     }
