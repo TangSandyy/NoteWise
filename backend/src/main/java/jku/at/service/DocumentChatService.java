@@ -59,24 +59,30 @@ public class DocumentChatService {
         // Prüfe, ob das Dokument zu diesem Kurs und dem eingeloggten User gehört
         StudyDocument document = findOwnDocument(courseId, documentId, user);
 
-        // Lösche bisherigen Gesprächsverlauf zu diesem Dokument, falls es noch welchen gibt
-        chatMemory.clear(conversationId(document, user));
-
-        // Lies den Text vom PDF aus, falls er noch fehlt
-        if(document.getContent() == null || document.getContent().isBlank()) {
-            document.setContent(extractText(document));
-        }
-
+        // Prüfe, ob das Dokument schon in der Vektor-DB liegt
         boolean alreadyIndexed = !vectorStore.similaritySearch(SearchRequest.builder()
                 .query(document.getFileName()).topK(1)
                 .filterExpression("studyDocumentId == " +
                         document.getId()).build()).isEmpty();
 
         if (!alreadyIndexed) {
+            // Lies den Text aus, falls er noch fehlt
+            if(document.getContent() == null || document.getContent().isBlank()) {
+                document.setContent(extractText(document));
+                if (document.getContent().isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                            "Im PDF wurde kein Text gefunden.");
+                }
+            }
+            // Text in Chunks zerlegen und in die Vektor-Datenbank legen
             indexingService.index(document);
         }
 
-        return new ChatResponse("Chat gestartet. Stelle mir eine Frage zum Dokument " + document.getFileName() + "!");
+        // Lösche bisherigen Gesprächsverlauf zu diesem Dokument, falls es noch welchen gibt
+        chatMemory.clear(conversationId(document, user));
+
+        return new ChatResponse("Chat gestartet. Stelle mir eine Frage zum Dokument " +
+                document.getFileName() + "!");
     }
 
     //Gespraechsverlauf eines Users zu einem Dokument loeschen ("neuer Chat")
