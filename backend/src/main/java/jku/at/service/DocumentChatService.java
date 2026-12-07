@@ -92,6 +92,9 @@ public class DocumentChatService {
                     "Kein Dokument zu diesem Kurs enthält lesbaren Text.");
         }
 
+        // Lösche bisherigen Gesprächsverlauf zu diesem Kurs, falls es noch welchen gibt
+        chatMemory.clear(conversationId(course, user));
+
         // Chat gestartet - Rückmeldung und Kursname ausgeben
         String startMessage = "Chat zu " + course.getName() + " gestartet.";
 
@@ -215,8 +218,8 @@ public class DocumentChatService {
         }
     }
 
-    // Jeder User hat pro Dokument max. ein eigenes Gespräch
-    private String conversationId(StudyDocument document, User user) {
-        return user.getId() + "-" + document.getId();
+    // Jeder User hat pro Kurs max. ein eigenes Gespräch
+    private String conversationId(Course course, User user) {
+        return user.getId() + "-" + course.getId();
     }
 }
