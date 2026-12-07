@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/courses/{courseId}/documents/{documentId}/chat")
+@RequestMapping("/api/courses/{courseId}/chat")
 public class DocumentChatController {
     private final DocumentChatService documentChatService;
     private final UserService userService;
@@ -23,24 +23,21 @@ public class DocumentChatController {
 
     @PostMapping("/start")
     public ChatResponse startChat(@PathVariable Long courseId,
-                                  @PathVariable Long documentId,
                                   @AuthenticationPrincipal Jwt jwt) {
-        return documentChatService.startChat(courseId, documentId, userService.getCurrentUser(jwt));
+        return documentChatService.startChat(courseId, userService.getCurrentUser(jwt));
     }
 
     @PostMapping
     public ChatResponse ask(@PathVariable Long courseId,
-                            @PathVariable Long documentId,
                             @Valid @RequestBody ChatRequest request,
                             @AuthenticationPrincipal Jwt jwt) {
-        return documentChatService.ask(courseId, documentId, request.question(), userService.getCurrentUser(jwt));
+        return documentChatService.ask(courseId, request.question(), userService.getCurrentUser(jwt));
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void endChat(@PathVariable Long courseId,
-                        @PathVariable Long documentId,
                         @AuthenticationPrincipal Jwt jwt) {
-        documentChatService.endChat(courseId, documentId, userService.getCurrentUser(jwt));
+        documentChatService.endChat(courseId, userService.getCurrentUser(jwt));
     }
 }

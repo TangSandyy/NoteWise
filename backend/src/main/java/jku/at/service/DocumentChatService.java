@@ -13,6 +13,8 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -29,7 +31,7 @@ public class DocumentChatService {
 
     private static final String START_CHAT_PROMPT = """
             Du bist ein pädagogischer Lernassistent. Beantworte alle folgenden
-            Fragen ausschließlich auf Basis des vorliegenden Dokuments. Beantworte
+            Fragen ausschließlich auf Basis der vorliegenden Dokumente. Beantworte
             Fragen konkret und strukturiert. Wenn die Antwort nicht im Kontext
             steht, sage das ehrlich.""";
 
@@ -141,6 +143,55 @@ public class DocumentChatService {
     }*/
 
     @Transactional(readOnly = true)
+    public ChatResponse ask(Long courseId, String question, User user) {
+        // Prüfe, ob der Kurs dem eingeloggten User gehört
+        Course course = findOwnCourse(courseId, user);
+
+        // Alle Dokumente des Kurses
+        Map<Long, String> fileNames = studyDocumentRepository.findByCourseId(course.getId()).stream()
+                .collect(Collectors.toMap(StudyDocument::getId, StudyDocument::getFileName));
+
+        if (fileNames.isEmpty()) {
+            return new ChatResponse("Dieser Kurs enthält keine Dokumente.");
+        }
+
+        // Passende Chunks aus allen Dokumenten des Kurses abfragen
+        Filter.Expression onlyThisCourse = new FilterExpressionBuilder()
+                .in("studyDocumentId", fileNames.keySet().toArray())
+                .build();
+
+        List<Document> chunks = vectorStore.similaritySearch(SearchRequest.builder()
+                .query(question)
+                .topK(5)
+                .filterExpression(onlyThisCourse)
+                .build());
+
+        if(chunks.isEmpty()) {
+            return new ChatResponse("Zu diesem Kurs wurden noch keine Inhalte gefunden.");
+        }
+
+        // Chunks mit ihrer Quelle zu einem Kontext zusammenbauen
+        String context = chunks.stream().map(chunk -> "[Quelle: " + fileNames.get(documentIdOf(chunk)) + "]\n" +
+                chunk.getText()).collect(Collectors.joining("\n---\n"));
+
+        // Prompt bauen und KI fragen
+        String answer = chatClient.prompt()
+                // sage dem Gedächtnis, zu welchem Gespräch diese Frage gehört
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(course, user)))
+                .user(u -> u.text("""
+                        Textauszüge aus den Dokumenten des Kurses "{courseName}":
+                        {context}
+                         
+                        Frage: {question}
+                        """)
+                        .param("courseName", course.getName())
+                        .param("context", context)
+                        .param("question", question))
+                .call().content();
+        return new ChatResponse(answer);
+    }
+
+    /*@Transactional(readOnly = true)
     public ChatResponse ask(Long courseId, Long documentId, String question, User user) {
         StudyDocument document = findOwnDocument(courseId, documentId, user);
 
@@ -171,12 +222,12 @@ public class DocumentChatService {
                         .param("question", question))
                 .call().content();
         return new ChatResponse(answer);
-    }
+    }*/
 
     @Transactional(readOnly = true)
-    public void endChat(Long courseId, Long documentId, User user) {
-        StudyDocument document = findOwnDocument(courseId, documentId, user);
-        chatMemory.clear(conversationId(document, user));
+    public void endChat(Long courseId, User user) {
+        Course course = findOwnCourse(courseId, user);
+        chatMemory.clear(conversationId(course, user));
     }
 
     private Course findOwnCourse(Long courseId, User user) {
@@ -184,12 +235,12 @@ public class DocumentChatService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Der Kurs wurde nicht gefunden."));
     }
 
-    private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
-        return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
-                .filter(doc -> doc.getCourse().getUser().getId().equals(user.getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument mit ID " + documentId +
-                        " nicht gefunden"));
-    }
+//    private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
+//        return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
+//                .filter(doc -> doc.getCourse().getUser().getId().equals(user.getId()))
+//                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument mit ID " + documentId +
+//                        " nicht gefunden"));
+//    }
 
     private boolean documentPrepared(StudyDocument document) {
         boolean alreadyIndexed = !vectorStore.similaritySearch(SearchRequest.builder()
@@ -200,7 +251,11 @@ public class DocumentChatService {
             return true;
         }
         if (document.getContent() == null || document.getContent().isBlank()) {
-            document.setContent(extractText(document));
+            try {
+                document.setContent(extractText(document));
+            } catch (ResponseStatusException e) {
+                return false; // PDF nicht lesbar -> wird übersprungen
+            }
             if (document.getContent().isBlank()) {
                 return false;
             }
@@ -216,6 +271,11 @@ public class DocumentChatService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
                     "Der Text konnte nicht aus dem PDF gelesen werden.", e);
         }
+    }
+
+    // Die Dokument-ID steht in den Metadaten jedes Chunks (siehe DocumentIndexingService)
+    private Long documentIdOf(Document chunk) {
+        return ((Number) chunk.getMetadata().get("studyDocumentId")).longValue();
     }
 
     // Jeder User hat pro Kurs max. ein eigenes Gespräch
