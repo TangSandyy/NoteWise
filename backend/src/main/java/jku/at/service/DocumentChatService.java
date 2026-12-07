@@ -1,8 +1,10 @@
 package jku.at.service;
 
 import jku.at.dto.ChatResponse;
+import jku.at.entity.Course;
 import jku.at.entity.StudyDocument;
 import jku.at.entity.User;
+import jku.at.repository.CourseRepository;
 import jku.at.repository.StudyDocumentRepository;
 import org.apache.tika.exception.TikaException;
 import org.springframework.ai.chat.client.ChatClient;
@@ -17,7 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -32,13 +36,15 @@ public class DocumentChatService {
     private final ChatClient chatClient;
     private final VectorStore vectorStore;
     private final StudyDocumentRepository studyDocumentRepository;
-    private final ChatMemory chatMemory;
+    private final CourseRepository courseRepository;
+    private final ChatMemory chatMemory; // Derzeitiger Standard von Spring AI: max. 20 Nachrichten werden gespeichert
     private final DocumentTextExtractorService textExtractor;
     private final DocumentIndexingService indexingService;
 
     public DocumentChatService(ChatClient.Builder chatClientBuilder,
                                VectorStore vectorStore,
                                StudyDocumentRepository studyDocumentRepository,
+                               CourseRepository courseRepository,
                                ChatMemory chatMemory,
                                DocumentTextExtractorService textExtractor,
                                DocumentIndexingService indexingService) {
@@ -49,11 +55,57 @@ public class DocumentChatService {
                 .build();
         this.vectorStore = vectorStore;
         this.studyDocumentRepository = studyDocumentRepository;
+        this.courseRepository = courseRepository;
         this.chatMemory = chatMemory;
         this.textExtractor = textExtractor;
         this.indexingService = indexingService;
     }
 
+    // Starte Chat zu allen Dokumenten innerhalb eines spezifischen Kurses
+    @Transactional
+    public ChatResponse startChat(Long courseId, User user) {
+        // Prüfe, ob der Kurs dem eingeloggten User gehört
+        Course course = findOwnCourse(courseId, user);
+
+        // Prüfe, ob der Kurs Dokumente enthält
+        List<StudyDocument> documents = studyDocumentRepository.findByCourseId(course.getId());
+        if(documents.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Dieser Kurs enthält keine Dokumente.");
+        }
+
+        // Gefundene Dokumente überprüfen und in usable/skipped speichern
+        List<Long> usableDocumentIds = new ArrayList<>();
+        List<String> skippedDocuments = new ArrayList<>();
+
+        for (StudyDocument document : documents) {
+            // Prüfe, ob Dokument in Vektor-DB bzw. ob Text fehlt
+            if(documentPrepared(document)) {
+                usableDocumentIds.add(document.getId());
+            } else {
+                skippedDocuments.add(document.getFileName());
+            }
+        }
+
+        if (usableDocumentIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Kein Dokument zu diesem Kurs enthält lesbaren Text.");
+        }
+
+        // Chat gestartet - Rückmeldung und Kursname ausgeben
+        String startMessage = "Chat zu " + course.getName() + " gestartet.";
+
+        if (skippedDocuments.isEmpty()) {
+            startMessage = startMessage + "\nStelle mir eine Frage!";
+        } else {
+            startMessage = startMessage + " Folgende Dokumente enthalten keinen lesbaren Text und werden nicht berücksichtigt:\n"
+                + String.join("\n", skippedDocuments) + "\nStelle mir eine Frage zu den verbliebenen Dokumenten!";
+        }
+
+        return new ChatResponse(startMessage);
+    }
+
+/*    // Starte Chat zu einem spezifischen Dokument
     @Transactional
     public ChatResponse startChat(Long courseId, Long documentId, User user) {
         // Prüfe, ob das Dokument zu diesem Kurs und dem eingeloggten User gehört
@@ -83,7 +135,7 @@ public class DocumentChatService {
 
         return new ChatResponse("Chat gestartet. Stelle mir eine Frage zum Dokument " +
                 document.getFileName() + "!");
-    }
+    }*/
 
     @Transactional(readOnly = true)
     public ChatResponse ask(Long courseId, Long documentId, String question, User user) {
@@ -103,7 +155,7 @@ public class DocumentChatService {
 
         // Prompt bauen und KI fragen
         String answer = chatClient.prompt()
-                // sagt dem Gedächtnis, zu welchem Gespröch diese Frage gehört
+                // sagt dem Gedächtnis, zu welchem Gespräch diese Frage gehört
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(document, user)))
                 .user(u -> u.text("""
                                 Textauszüge aus dem Dokument "{fileName}":
@@ -124,11 +176,34 @@ public class DocumentChatService {
         chatMemory.clear(conversationId(document, user));
     }
 
+    private Course findOwnCourse(Long courseId, User user) {
+        return courseRepository.findByIdAndUserId(courseId, user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Der Kurs wurde nicht gefunden."));
+    }
+
     private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
         return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
                 .filter(doc -> doc.getCourse().getUser().getId().equals(user.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument mit ID " + documentId +
                         " nicht gefunden"));
+    }
+
+    private boolean documentPrepared(StudyDocument document) {
+        boolean alreadyIndexed = !vectorStore.similaritySearch(SearchRequest.builder()
+                .query(document.getFileName()).topK(1)
+                .filterExpression("studyDocumentId == " +
+                        document.getId()).build()).isEmpty();
+        if(alreadyIndexed) {
+            return true;
+        }
+        if (document.getContent() == null || document.getContent().isBlank()) {
+            document.setContent(extractText(document));
+            if (document.getContent().isBlank()) {
+                return false;
+            }
+        }
+        indexingService.index(document);
+        return true;
     }
 
     private String extractText(StudyDocument document) {
