@@ -3,6 +3,7 @@ package jku.at.service;
 import jku.at.dto.CourseRequest;
 import jku.at.dto.CourseResponse;
 import jku.at.entity.Course;
+import jku.at.entity.StudyDocument;
 import jku.at.entity.User;
 import jku.at.repository.CourseRepository;
 import org.springframework.http.HttpStatus;
@@ -17,9 +18,14 @@ import java.util.List;
 public class CourseService {
 
     private final CourseRepository courseRepository;
+    private final DocumentIndexingService indexingService;
+    private final FileStorageService fileStorageService;
 
-    public CourseService(CourseRepository courseRepository) {
+    public CourseService(CourseRepository courseRepository, DocumentIndexingService indexingService,
+                         FileStorageService fileStorageService) {
         this.courseRepository = courseRepository;
+        this.indexingService = indexingService;
+        this.fileStorageService = fileStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -48,8 +54,17 @@ public class CourseService {
         return CourseResponse.from(course);
     }
 
+    // Die Dokumente werden über cascade mitgelöscht, ihre Chunks und PDFs liegen aber außerhalb der Tabellen
     public void deleteCourse(Long id, User user) {
-        courseRepository.delete(findOwnCourse(id, user));
+        Course course = findOwnCourse(id, user);
+        List<String> storagePaths = course.getDocuments().stream()
+                .map(StudyDocument::getStoragePath)
+                .toList();
+        course.getDocuments().forEach(document -> indexingService.removeFromIndex(document.getId()));
+
+        courseRepository.delete(course);
+        courseRepository.flush();
+        storagePaths.forEach(fileStorageService::delete);
     }
 
     // Übernimmt die Felder aus der Anfrage, damit Anlegen und Bearbeiten gleich funktionieren
