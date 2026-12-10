@@ -8,4 +8,10 @@ import java.util.List;
 public interface FlashcardRepository extends JpaRepository<Flashcard, Long> {
 
     List<Flashcard> findByStudyDocumentId(Long studyDocumentId);
+
+    List<Flashcard> findByStudyDocumentIdOrderByIdAsc(Long studyDocumentId);
+
+    boolean existsByStudyDocumentId(Long studyDocumentId);
+
+    void deleteByStudyDocumentId(Long studyDocumentId);
 }

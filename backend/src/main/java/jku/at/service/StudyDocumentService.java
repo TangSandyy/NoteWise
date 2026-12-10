@@ -105,7 +105,8 @@ public class StudyDocumentService {
                         "Kurs mit ID " + courseId + " nicht gefunden"));
     }
 
-    private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
+    // public, damit auch die Karteikarten dieselbe Prüfung verwenden (fremdes Dokument -> 404)
+    public StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
         Course course = findOwnCourse(courseId, user);
         return documentRepository.findByIdAndCourseId(documentId, course.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
