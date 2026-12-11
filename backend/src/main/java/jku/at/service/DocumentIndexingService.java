@@ -6,6 +6,7 @@ import java.util.Map;
 import jku.at.entity.StudyDocument;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
 
 // Indexiert Textabschnitte mit ihrer Dokument-ID für die spätere Chat-Suche
@@ -44,5 +45,10 @@ public class DocumentIndexingService {
         if (!chunks.isEmpty()) {
             vectorStore.add(chunks);
         }
+    }
+
+    // Entfernt alle Chunks eines Dokuments, damit der Chat nicht mehr aus gelöschten PDFs antwortet
+    public void removeFromIndex(Long studyDocumentId) {
+        vectorStore.delete(new FilterExpressionBuilder().eq("studyDocumentId", studyDocumentId).build());
     }
 }

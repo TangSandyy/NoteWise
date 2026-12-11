@@ -6,13 +6,16 @@ import jku.at.entity.StudyDocument;
 import jku.at.entity.User;
 import jku.at.repository.CourseRepository;
 import jku.at.repository.StudyDocumentRepository;
+import org.apache.tika.exception.TikaException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.util.List;
 
 @Service
@@ -22,12 +25,18 @@ public class StudyDocumentService {
     private final StudyDocumentRepository documentRepository;
     private final CourseRepository courseRepository;
     private final FileStorageService fileStorageService;
+    private final DocumentTextExtractorService textExtractorService;
+    private final DocumentIndexingService indexingService;
 
     public StudyDocumentService(StudyDocumentRepository documentRepository, CourseRepository courseRepository,
-                                FileStorageService fileStorageService) {
+                                FileStorageService fileStorageService,
+                                DocumentTextExtractorService textExtractorService,
+                                DocumentIndexingService indexingService) {
         this.documentRepository = documentRepository;
         this.courseRepository = courseRepository;
         this.fileStorageService = fileStorageService;
+        this.textExtractorService = textExtractorService;
+        this.indexingService = indexingService;
     }
 
     @Transactional(readOnly = true)
@@ -52,12 +61,13 @@ public class StudyDocumentService {
             document.setFileName(cleanFileName(file.getOriginalFilename()));
             document.setStoragePath(storagePath);
             document.setCourse(course);
+            // Text aus dem PDF holen, den brauchen Karteikarten, Zusammenfassung und Chat
+            document.setContent(extractText(storagePath));
 
-            // Text auslesen und für den Chat indexieren kommt dazu, sobald Selinas Services (#22) in main sind
-
+            // Die Chunks für den Chat legt der Chat selbst beim Start an (DocumentChatService)
             return StudyDocumentResponse.from(documentRepository.save(document));
         } catch (RuntimeException e) {
-            // Wenn das Speichern in der DB schiefgeht, soll das PDF nicht ohne Eintrag im Ordner liegen bleiben
+            // die DB zurückgesetzt wird zurückgesetz PDF soll nicht im Ordner liegen bleiben
             fileStorageService.delete(storagePath);
             throw e;
         }
@@ -65,9 +75,27 @@ public class StudyDocumentService {
 
     public void deleteDocument(Long courseId, Long documentId, User user) {
         StudyDocument document = findOwnDocument(courseId, documentId, user);
+        indexingService.removeFromIndex(document.getId());
         documentRepository.delete(document);
         documentRepository.flush();
         fileStorageService.delete(document.getStoragePath());
+    }
+
+    // Liest den Text mit Tika aus. Scans haben keinen Text, kaputte oder passwortgeschützte PDFs kann Tika nicht lesen
+    private String extractText(String storagePath) {
+        String text;
+        try {
+            text = textExtractorService.extractTextFromStoredPdf(storagePath);
+        } catch (IOException | TikaException e) {
+            throw new ResponseStatusException(HttpStatusCode.valueOf(422),
+                    "Das PDF konnte nicht gelesen werden (beschädigt oder passwortgeschützt)", e);
+        }
+
+        if (text == null || text.isBlank()) {
+            throw new ResponseStatusException(HttpStatusCode.valueOf(422),
+                    "Das PDF enthält keinen lesbaren Text, z. B. weil es ein Scan ist");
+        }
+        return text;
     }
 
     // Kurse von anderen Usern gibt es für einen selbst nicht, deshalb 404 statt 403 (wie im CourseService)
@@ -77,7 +105,8 @@ public class StudyDocumentService {
                         "Kurs mit ID " + courseId + " nicht gefunden"));
     }
 
-    private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
+    // public, damit auch die Karteikarten dieselbe Prüfung verwenden (fremdes Dokument -> 404)
+    public StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
         Course course = findOwnCourse(courseId, user);
         return documentRepository.findByIdAndCourseId(documentId, course.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
