@@ -4,6 +4,7 @@ import jku.at.dto.StudyDocumentResponse;
 import jku.at.entity.Course;
 import jku.at.entity.StudyDocument;
 import jku.at.entity.User;
+import jku.at.event.StudyDocumentUploadedEvent;
 import jku.at.repository.CourseRepository;
 import jku.at.repository.StudyDocumentRepository;
 import org.apache.tika.exception.TikaException;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.io.IOException;
 import java.util.List;
@@ -27,16 +29,18 @@ public class StudyDocumentService {
     private final FileStorageService fileStorageService;
     private final DocumentTextExtractorService textExtractorService;
     private final DocumentIndexingService indexingService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public StudyDocumentService(StudyDocumentRepository documentRepository, CourseRepository courseRepository,
                                 FileStorageService fileStorageService,
                                 DocumentTextExtractorService textExtractorService,
-                                DocumentIndexingService indexingService) {
+                                DocumentIndexingService indexingService, ApplicationEventPublisher eventPublisher) {
         this.documentRepository = documentRepository;
         this.courseRepository = courseRepository;
         this.fileStorageService = fileStorageService;
         this.textExtractorService = textExtractorService;
         this.indexingService = indexingService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -64,8 +68,12 @@ public class StudyDocumentService {
             // Text aus dem PDF holen, den brauchen Karteikarten, Zusammenfassung und Chat
             document.setContent(extractText(storagePath));
 
-            // Die Chunks für den Chat legt der Chat selbst beim Start an (DocumentChatService)
-            return StudyDocumentResponse.from(documentRepository.save(document));
+            // Dokument samt extrahiertem Text speichern und die Dokument-ID erhalten
+            StudyDocument savedDocument = documentRepository.save(document);
+            // Die Dokument-ID per Event an den Listener für die Indexierung übergeben
+            eventPublisher.publishEvent(new StudyDocumentUploadedEvent(savedDocument.getId()));
+            // Die Antwort für den erfolgreichen Upload aus dem gespeicherten Dokument erstellen
+            return StudyDocumentResponse.from(savedDocument);
         } catch (RuntimeException e) {
             // die DB zurückgesetzt wird zurückgesetz PDF soll nicht im Ordner liegen bleiben
             fileStorageService.delete(storagePath);
