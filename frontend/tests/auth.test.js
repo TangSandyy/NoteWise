@@ -54,7 +54,7 @@ async function loadAuth({ search = '', session = new Map(), fetchProfile = vi.fn
   const { default: plugin } = await import('~/plugins/auth.client')
   const { provide } = await plugin.setup({ $pinia: pinia, hook })
   vi.stubGlobal('useNuxtApp', () => ({ $auth: provide.auth }))
-  return { auth: useAuthStore(pinia), session, hook, replace }
+  return { api: provide.auth, auth: useAuthStore(pinia), session, hook, replace }
 }
 
 beforeEach(() => {
@@ -112,6 +112,27 @@ describe.each(['login', 'register'])('Keycloak %s', (action) => {
 })
 
 describe('Keycloak callback', () => {
+  it('forwards authenticated multipart request options to the API', async () => {
+    keycloak.init.mockResolvedValueOnce(true)
+    const fetchApi = vi.fn().mockResolvedValue(user)
+    const { api } = await loadAuth({ search: callback, fetchProfile: fetchApi })
+    const formData = new FormData()
+    formData.append('file', new File(['PDF content'], 'lecture.pdf', { type: 'application/pdf' }))
+
+    await api.fetch('/api/courses/42/documents', { method: 'POST', body: formData })
+
+    expect(fetchApi).toHaveBeenLastCalledWith('/api/courses/42/documents', expect.objectContaining({
+      baseURL: 'http://localhost:8080',
+      method: 'POST',
+      body: formData,
+      headers: expect.objectContaining({ Authorization: expect.any(String) }),
+      timeout: 8000,
+      retry: 0
+    }))
+    expect(fetchApi.mock.calls.at(-1)[1].headers.Authorization)
+      .toBe(fetchApi.mock.calls[0][1].headers.Authorization)
+  })
+
   it('keeps the user signed out when authentication fails', async () => {
     const { auth, session } = await loadAuth()
     await auth.login(next)

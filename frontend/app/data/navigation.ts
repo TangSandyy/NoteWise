@@ -6,5 +6,5 @@ export const mainNavigation = [
 export const courseSections = [
   { path: 'flashcards', label: 'Karteikarten', title: 'Meine Karteikarten', icon: 'i-lucide-copy' },
   { path: 'chat', label: 'Chat', title: 'Chat', icon: 'i-lucide-message-circle' },
-  { path: 'files', label: 'Dokumente', title: 'Dokumente', icon: 'i-lucide-files' }
+  { path: 'documents', label: 'Dokumente', title: 'Dokumente', icon: 'i-lucide-files' }
 ]

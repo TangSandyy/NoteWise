@@ -1,0 +1,68 @@
+import { defineStore } from 'pinia'
+
+export interface Course {
+  id: string
+  name: string
+  icon: string
+}
+
+interface CourseResponse {
+  id: number
+  name: string
+}
+
+type CoursesStatus = 'idle' | 'loading' | 'loaded' | 'error'
+
+function adaptCourse(response: CourseResponse): Course {
+  if (!Number.isSafeInteger(response.id) || response.id <= 0 || !response.name?.trim()) {
+    throw new Error('Invalid course response')
+  }
+
+  return {
+    id: String(response.id),
+    name: response.name.trim(),
+    icon: 'i-lucide-book-open'
+  }
+}
+
+const requests = new WeakMap<object, Promise<void>>()
+
+export const useCoursesStore = defineStore('courses', {
+  state: (): { courses: Course[], status: CoursesStatus, error: string } => ({
+    courses: [],
+    status: 'idle',
+    error: ''
+  }),
+  actions: {
+    loadCourses() {
+      if (this.status === 'loaded') return Promise.resolve()
+      const currentRequest = requests.get(this)
+      if (currentRequest) return currentRequest
+
+      this.status = 'loading'
+      this.error = ''
+      const request = (async () => {
+        try {
+          const response = await useNuxtApp().$auth.fetch<CourseResponse[]>('/api/courses')
+          if (!Array.isArray(response)) throw new Error('Invalid course response')
+
+          const loadedCourses = response.map(adaptCourse)
+          if (new Set(loadedCourses.map(course => course.id)).size !== loadedCourses.length) {
+            throw new Error('Duplicate course IDs')
+          }
+
+          this.courses = loadedCourses
+          this.status = 'loaded'
+        } catch {
+          this.courses = []
+          this.status = 'error'
+          this.error = 'Kurse konnten nicht geladen werden. Bitte versuche es erneut.'
+        } finally {
+          requests.delete(this)
+        }
+      })()
+      requests.set(this, request)
+      return request
+    }
+  }
+})

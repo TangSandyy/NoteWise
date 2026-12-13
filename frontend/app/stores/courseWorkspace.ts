@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia'
-import { courses } from '~/data/notewise'
 
 interface Entry {
   id: string
@@ -12,10 +11,6 @@ interface Flashcard extends Entry {
   answer: string
 }
 
-interface CourseFile extends Entry {
-  type: string
-}
-
 interface Message {
   role: 'assistant' | 'user'
   text: string
@@ -23,8 +18,6 @@ interface Message {
 
 interface CourseWorkspace {
   cards: Flashcard[]
-  files: CourseFile[]
-  uploadedFiles: Record<string, string | undefined>
   messages: Message[]
 }
 
@@ -50,9 +43,6 @@ const exampleCards: Record<string, [string, string][]> = {
 
 function createWorkspace(courseId: string): CourseWorkspace {
   const examples = Object.hasOwn(exampleCards, courseId) ? exampleCards[courseId]! : []
-  const filenames = courseId === 'service-engineering'
-    ? ['Vorlesung–Thema1', 'Vorlesung–Thema2', 'Vorlesung–Thema3', 'Altklausur–WS2025', 'Skript–SS2026']
-    : []
 
   return {
     cards: examples.map(([question, answer], index) => ({
@@ -62,22 +52,13 @@ function createWorkspace(courseId: string): CourseWorkspace {
       question,
       answer
     })),
-    files: filenames.map((name, index) => ({
-      id: `file-${index}`,
-      date: sampleDates[index]!,
-      name,
-      type: 'PDF'
-    })),
-    uploadedFiles: {},
     messages: [{ role: 'assistant', text: 'Hallo! Stell mir eine Frage zu deinem Kurs.' }]
   }
 }
 
 export const useCourseWorkspaceStore = defineStore('course-workspace', {
   state: (): { workspaces: Partial<Record<string, CourseWorkspace>> } => ({
-    workspaces: Object.fromEntries(
-      courses.map(({ id }) => [`course:${id}`, createWorkspace(id)])
-    )
+    workspaces: {}
   }),
   actions: {
     workspaceFor(courseId: string) {

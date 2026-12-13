@@ -40,6 +40,20 @@ export default defineNuxtPlugin({
       return action === 'login' ? keycloak.login() : keycloak.register()
     }
 
+    function apiFetch<T>(path: string, options: Parameters<typeof $fetch>[1] = {}) {
+      if (!keycloak.token) {
+        return Promise.reject(new Error('Authentication required'))
+      }
+
+      return $fetch<T>(path, {
+        ...options,
+        baseURL: config.public.apiBaseUrl,
+        headers: { Authorization: `Bearer ${keycloak.token}` },
+        timeout: 8000,
+        retry: 0
+      })
+    }
+
     keycloak.onAuthLogout = () => {
       if (auth.signedIn) {
         auth.endSession()
@@ -74,12 +88,7 @@ export default defineNuxtPlugin({
 
       if (signedIn && keycloak.token) {
         try {
-          auth.user = await $fetch<NoteWiseUser>('/api/users/me', {
-            baseURL: config.public.apiBaseUrl,
-            headers: { Authorization: `Bearer ${keycloak.token}` },
-            timeout: 8000,
-            retry: 0
-          })
+          auth.user = await apiFetch<NoteWiseUser>('/api/users/me')
         } catch {
           auth.error = 'NoteWise could not load your account. Please try signing in again.'
         }
@@ -107,7 +116,8 @@ export default defineNuxtPlugin({
       provide: {
         auth: {
           start,
-          logout: () => keycloak.logout({ redirectUri })
+          logout: () => keycloak.logout({ redirectUri }),
+          fetch: apiFetch
         }
       }
     }
