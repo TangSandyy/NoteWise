@@ -25,4 +25,6 @@ frontend/.data/
 frontend/dist/
 frontend/.cache/
 frontend/logs/
+frontend/playwright-report/
+frontend/test-results/
 *.log

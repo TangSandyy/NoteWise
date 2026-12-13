@@ -13,6 +13,7 @@ interface CourseResponse {
 
 type CoursesStatus = 'idle' | 'loading' | 'loaded' | 'error'
 
+// Validate a backend course and convert its ID to a string for routing.
 function adaptCourse(response: CourseResponse): Course {
   if (!Number.isSafeInteger(response.id) || response.id <= 0 || !response.name?.trim()) {
     throw new Error('Invalid course response')
@@ -25,6 +26,7 @@ function adaptCourse(response: CourseResponse): Course {
   }
 }
 
+// Validate the course list and reject duplicate IDs.
 function adaptCourses(response: unknown): Course[] {
   if (!Array.isArray(response)) throw new Error('Invalid course response')
 
@@ -45,6 +47,7 @@ export const useCoursesStore = defineStore('courses', {
     error: ''
   }),
   actions: {
+    // Load and cache courses, sharing any in-flight request across callers.
     loadCourses() {
       if (this.status === 'loaded') return Promise.resolve()
       const currentRequest = requests.get(this)

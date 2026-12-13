@@ -41,6 +41,7 @@ const exampleCards: Record<string, [string, string][]> = {
   'mathematik': [['Was beschreibt die Ableitung?', 'Die momentane Änderungsrate einer Funktion.']]
 }
 
+// Start each course with a chat greeting and any available sample flashcards.
 function createWorkspace(courseId: string): CourseWorkspace {
   const examples = Object.hasOwn(exampleCards, courseId) ? exampleCards[courseId]! : []
 
@@ -61,6 +62,7 @@ export const useCourseWorkspaceStore = defineStore('course-workspace', {
     workspaces: {}
   }),
   actions: {
+    // Reuse the course's workspace across pages, creating it on first access.
     workspaceFor(courseId: string) {
       const key = `course:${courseId}`
       this.workspaces[key] ??= createWorkspace(courseId)

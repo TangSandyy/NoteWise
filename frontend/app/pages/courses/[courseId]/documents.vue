@@ -25,6 +25,7 @@ const allSelected = computed(() =>
   && documents.value.every(document => selected.value.includes(String(document.id)))
 )
 
+// Track selected documents by string ID so numeric and string IDs work alike.
 function toggleDocument(id: string | number, checked: boolean | 'indeterminate') {
   const documentId = String(id)
   selected.value = checked === true
@@ -32,6 +33,7 @@ function toggleDocument(id: string | number, checked: boolean | 'indeterminate')
     : selected.value.filter(selectedId => selectedId !== documentId)
 }
 
+// Fetch the course's documents and show an error if the request fails.
 async function loadDocuments() {
   loadingDocuments.value = true
   documentsError.value = ''
@@ -47,6 +49,7 @@ async function loadDocuments() {
   }
 }
 
+// Delete the document from the course, then remove it from the list and selection.
 async function deleteDocument(document: CourseDocument) {
   deletingDocumentId.value = document.id
   error.value = ''
@@ -67,6 +70,7 @@ async function deleteDocument(document: CourseDocument) {
   }
 }
 
+// Upload the file, clear the picker, and refresh the document list.
 async function handleUpload(file: File) {
   uploading.value = true
   error.value = ''

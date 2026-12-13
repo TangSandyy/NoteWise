@@ -6,6 +6,7 @@ const { messages } = toRefs(useCourseWorkspaceStore().workspaceFor(courseId))
 const draft = ref('')
 const history = useTemplateRef<HTMLElement>('history')
 
+// Add the message and a demo reply, then scroll to the latest message.
 async function send() {
   const text = draft.value.trim()
   if (!text) return

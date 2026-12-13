@@ -12,6 +12,7 @@ const props = defineProps<{
   loading?: boolean
 }>()
 
+// Validate the selected PDF before handing it to the parent for upload.
 function uploadDocument() {
   if (!file.value || props.loading) return
 
@@ -36,6 +37,7 @@ function uploadDocument() {
   emit('upload', file.value)
 }
 
+// Clear the selected file after the parent finishes uploading it.
 function reset() {
   file.value = null
 }

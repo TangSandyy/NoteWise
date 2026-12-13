@@ -36,12 +36,62 @@ Da die Seite statisch generiert wird, müssen die Werte gesetzt sein.
 
 ## Frontend prüfen
 
-Führe die Prüfungen im Verzeichnis `frontend` aus.
+**Voraussetzungen**
+
+- Die Frontend-Abhängigkeiten sind mit `pnpm install` installiert.
+
+**Ausführen**
 
 ```bash
+cd frontend
 pnpm test
 pnpm lint
 pnpm typecheck
 ```
 
 Die Unit-Tests verwenden simulierte Antworten von Keycloak und der API.
+
+## End-to-End-Tests
+
+Die End-to-End-Tests in `e2e/` prüfen Abläufe im Browser mit dem lokalen Backend.
+
+**Voraussetzungen**
+
+- Das lokale Backend läuft mit PostgreSQL und Keycloak.
+- Für Testfälle mit KI-Funktionen ist im Backend ein Embedding-Dienst konfiguriert.
+- Die Frontend-Abhängigkeiten sind mit `pnpm install` installiert.
+
+**Chromium installieren**
+
+```bash
+cd frontend
+pnpm exec playwright install chromium
+```
+
+**Playwright-Tests ausführen**
+
+```bash
+pnpm test:e2e
+```
+
+Playwright startet den lokalen Dev-Server oder verwendet den bereits laufenden Server auf `http://localhost:3000`.
+
+### Playwright-MCP-Tests ausführen
+
+Für die MCP-Tests gelten dieselben Voraussetzungen und die Chromium-Installation aus dem vorherigen Abschnitt.
+
+**Frontend starten**
+
+```bash
+cd frontend
+pnpm dev
+```
+
+**Tests in einem zweiten Terminal ausführen**
+
+```bash
+cd frontend
+pnpm test:e2e:mcp
+```
+
+Das Skript startet den Playwright-MCP-Server und führt die dafür eingebundenen End-to-End-Tests aus.

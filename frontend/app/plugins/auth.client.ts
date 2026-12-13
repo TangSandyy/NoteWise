@@ -20,6 +20,7 @@ export default defineNuxtPlugin({
     const initialRoute = router.currentRoute.value
     const checkSession = !isCallback && initialRoute.matched.length > 0 && !initialRoute.meta.guestOnly
 
+    // Accept only local routes that exist and can be visited after sign-in.
     function destination(path: unknown) {
       if (typeof path === 'string' && path.startsWith('/') && !path.startsWith('//')) {
         const route = router.resolve(path)
@@ -29,6 +30,7 @@ export default defineNuxtPlugin({
       }
     }
 
+    // Save the return route before opening Keycloak for sign-in or registration.
     function start(action: AuthAction, next: unknown) {
       const path = destination(next)
       if (path) {
@@ -40,6 +42,7 @@ export default defineNuxtPlugin({
       return action === 'login' ? keycloak.login() : keycloak.register()
     }
 
+    // Send a request to the NoteWise API with the current Keycloak token.
     function apiFetch<T>(path: string, options: Parameters<typeof $fetch>[1] = {}) {
       if (!keycloak.token) {
         return Promise.reject(new Error('Authentication required'))
@@ -61,6 +64,7 @@ export default defineNuxtPlugin({
       }
     }
 
+    // Refresh expired tokens and clear the session if refresh fails.
     keycloak.onTokenExpired = async () => {
       try {
         await keycloak.updateToken(30)

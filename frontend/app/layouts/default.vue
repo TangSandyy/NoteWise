@@ -8,6 +8,7 @@ const { user } = storeToRefs(useAuthStore())
 const signingOut = ref(false)
 const signOutError = ref('')
 
+// Sign out through Keycloak and show an error if it fails.
 async function signOut() {
   signingOut.value = true
   signOutError.value = ''

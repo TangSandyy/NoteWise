@@ -13,6 +13,7 @@ const section = computed(() => courseSections.find(item => route.path.endsWith(`
 const title = computed(() => section.value?.title ?? 'Kursübersicht')
 const sidebarOpen = ref(true)
 
+// Ensure direct links can resolve the course from the shared list.
 onMounted(() => {
   void coursesStore.loadCourses()
 })

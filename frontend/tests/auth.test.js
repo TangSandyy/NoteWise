@@ -21,6 +21,7 @@ const next = '/courses/service-engineering/flashcards'
 const callback = '?code=test-code&state=test-state'
 const user = { id: 1, username: 'test-student' }
 
+// Start the auth plugin with stubbed browser state, routing, and profile requests.
 async function loadAuth({ search = '', session = new Map(), fetchProfile = vi.fn() } = {}) {
   const pinia = createPinia()
   const hook = vi.fn()
