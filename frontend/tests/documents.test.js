@@ -1,0 +1,26 @@
+import { describe, expect, it, vi } from 'vitest'
+import { isDocumentUploadDisabled, uploadCourseDocument } from '~/utils/courseDocuments'
+
+describe('course document upload', () => {
+  it('disables the upload button until a file is selected or dropped', () => {
+    const file = new File(['PDF content'], 'lecture.pdf', { type: 'application/pdf' })
+
+    expect(isDocumentUploadDisabled(null, false)).toBe(true)
+    expect(isDocumentUploadDisabled(file, false)).toBe(false)
+    expect(isDocumentUploadDisabled(file, true)).toBe(true)
+  })
+
+  it('uploads the selected PDF to its course using multipart field "file"', async () => {
+    const fetchApi = vi.fn().mockResolvedValue({ id: 8 })
+    const file = new File(['PDF content'], 'lecture.pdf', { type: 'application/pdf' })
+
+    await uploadCourseDocument(fetchApi, 'course/42', file)
+
+    expect(fetchApi).toHaveBeenCalledTimes(1)
+    const [path, options] = fetchApi.mock.calls[0]
+    expect(path).toBe('/api/courses/course%2F42/documents')
+    expect(options.method).toBe('POST')
+    expect(options.body).toBeInstanceOf(FormData)
+    expect(options.body.get('file')).toBe(file)
+  })
+})

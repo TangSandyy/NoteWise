@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { courseSections } from '~/data/navigation'
-import { courses } from '~/data/notewise'
+import { useCoursesStore } from '~/stores/courses'
 
 const route = useRoute()
+const coursesStore = useCoursesStore()
+const { courses, status, error } = storeToRefs(coursesStore)
 const courseId = computed(() => String(route.params.courseId))
 const coursePath = computed(() => `/courses/${encodeURIComponent(courseId.value)}`)
-const course = computed(() => courses.find(item => item.id === courseId.value))
+const course = computed(() => courses.value.find(item => item.id === courseId.value))
 const section = computed(() => courseSections.find(item => route.path.endsWith(`/${item.path}`)))
 const title = computed(() => section.value?.title ?? 'Kursübersicht')
 const sidebarOpen = ref(true)
+
+// Ensure direct links can resolve the course from the shared list.
+onMounted(() => {
+  void coursesStore.loadCourses()
+})
 
 useHead({ title })
 </script>
@@ -54,7 +62,7 @@ useHead({ title })
     </aside>
 
     <section class="flex min-w-0 flex-col bg-workspace-surface">
-      <header class="flex min-h-[4.125rem] items-center gap-2 border-b border-workspace-border bg-workspace px-[clamp(.75rem,2vw,2rem)] py-2">
+      <header class="flex min-h-16.5 items-center gap-2 border-b border-workspace-border bg-workspace px-[clamp(.75rem,2vw,2rem)] py-2">
         <UButton
           :icon="sidebarOpen ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'"
           :aria-label="sidebarOpen ? 'Kursnavigation ausblenden' : 'Kursnavigation einblenden'"
@@ -68,7 +76,42 @@ useHead({ title })
         </h1>
       </header>
 
-      <NuxtPage :page-key="route.path" />
+      <div
+        v-if="status === 'idle' || status === 'loading'"
+        class="p-6 text-sm text-muted"
+        role="status"
+      >
+        Kurs wird geladen …
+      </div>
+      <div
+        v-else-if="status === 'error'"
+        class="flex flex-wrap items-center gap-3 p-6"
+      >
+        <p
+          class="text-sm text-error"
+          role="alert"
+        >
+          {{ error }}
+        </p>
+        <UButton
+          size="sm"
+          variant="outline"
+          @click="coursesStore.loadCourses()"
+        >
+          Erneut versuchen
+        </UButton>
+      </div>
+      <p
+        v-else-if="!course"
+        class="p-6 text-sm text-muted"
+        role="status"
+      >
+        Kurs nicht gefunden.
+      </p>
+      <NuxtPage
+        v-else
+        :page-key="route.path"
+      />
     </section>
   </div>
 </template>
