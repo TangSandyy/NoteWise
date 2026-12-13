@@ -12,6 +12,11 @@ public class DocumentTextExtractorService {
 
     private final Tika tika = new Tika();
 
+    // Deaktiviert das Tika-Zeichenlimit, damit der Text langer PDFs nicht abgeschnitten wird
+    public DocumentTextExtractorService() {
+        tika.setMaxStringLength(-1);
+    }
+
     // Apache Tika extrahiert den Text des PDFs das unter storagePath abgelegt ist und gibt ihn als String zurück
     public String extractTextFromStoredPdf(String storagePath)
             throws IOException, TikaException {
