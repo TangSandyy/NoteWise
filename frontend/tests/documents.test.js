@@ -16,7 +16,7 @@ describe('course document upload', () => {
 
     await uploadCourseDocument(fetchApi, 'course/42', file)
 
-    expect(fetchApi).toHaveBeenCalledOnce()
+    expect(fetchApi).toHaveBeenCalledTimes(1)
     const [path, options] = fetchApi.mock.calls[0]
     expect(path).toBe('/api/courses/course%2F42/documents')
     expect(options.method).toBe('POST')

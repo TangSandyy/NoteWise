@@ -61,7 +61,7 @@ useHead({ title })
     </aside>
 
     <section class="flex min-w-0 flex-col bg-workspace-surface">
-      <header class="flex min-h-[4.125rem] items-center gap-2 border-b border-workspace-border bg-workspace px-[clamp(.75rem,2vw,2rem)] py-2">
+      <header class="flex min-h-16.5 items-center gap-2 border-b border-workspace-border bg-workspace px-[clamp(.75rem,2vw,2rem)] py-2">
         <UButton
           :icon="sidebarOpen ? 'i-lucide-panel-left-close' : 'i-lucide-panel-left-open'"
           :aria-label="sidebarOpen ? 'Kursnavigation ausblenden' : 'Kursnavigation einblenden'"

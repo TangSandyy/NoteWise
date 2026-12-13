@@ -25,6 +25,17 @@ function adaptCourse(response: CourseResponse): Course {
   }
 }
 
+function adaptCourses(response: unknown): Course[] {
+  if (!Array.isArray(response)) throw new Error('Invalid course response')
+
+  const courses = response.map(adaptCourse)
+  if (new Set(courses.map(course => course.id)).size !== courses.length) {
+    throw new Error('Duplicate course IDs')
+  }
+
+  return courses
+}
+
 const requests = new WeakMap<object, Promise<void>>()
 
 export const useCoursesStore = defineStore('courses', {
@@ -44,14 +55,7 @@ export const useCoursesStore = defineStore('courses', {
       const request = (async () => {
         try {
           const response = await useNuxtApp().$auth.fetch<CourseResponse[]>('/api/courses')
-          if (!Array.isArray(response)) throw new Error('Invalid course response')
-
-          const loadedCourses = response.map(adaptCourse)
-          if (new Set(loadedCourses.map(course => course.id)).size !== loadedCourses.length) {
-            throw new Error('Duplicate course IDs')
-          }
-
-          this.courses = loadedCourses
+          this.courses = adaptCourses(response)
           this.status = 'loaded'
         } catch {
           this.courses = []

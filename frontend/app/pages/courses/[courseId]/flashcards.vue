@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { formatEntryDate } from '~/data/notewise'
 import { useCourseWorkspaceStore } from '~/stores/courseWorkspace'
 
 const courseId = String(useRoute().params.courseId)

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { isDocumentUploadDisabled } from '~/utils/courseDocuments'
-
 const file = ref<File | null>(null)
 const toast = useToast()
 

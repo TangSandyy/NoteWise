@@ -18,7 +18,7 @@ describe('courses store', () => {
 
     await Promise.all([store.loadCourses(), store.loadCourses()])
 
-    expect(fetchCourses).toHaveBeenCalledOnce()
+    expect(fetchCourses).toHaveBeenCalledTimes(1)
     expect(fetchCourses).toHaveBeenCalledWith('/api/courses')
     expect(store.courses).toEqual([
       { id: '42', name: 'Service Engineering', icon: 'i-lucide-book-open' }

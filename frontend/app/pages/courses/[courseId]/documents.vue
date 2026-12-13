@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import DocumentUpload from '~/components/DocumentUpload.vue'
-import { formatEntryDate } from '~/data/notewise'
-import { uploadCourseDocument } from '~/utils/courseDocuments'
 
 const route = useRoute()
 const { $auth } = useNuxtApp()
