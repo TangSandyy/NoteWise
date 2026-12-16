@@ -24,6 +24,7 @@ export const useAuthStore = defineStore('auth', {
     register(next?: unknown) {
       return this.openKeycloak('register', next)
     },
+    // Run one sign-in or registration redirect at a time and report failures.
     async openKeycloak(action: AuthAction, next: unknown) {
       if (this.pending) {
         return

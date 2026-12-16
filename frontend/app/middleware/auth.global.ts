@@ -1,5 +1,6 @@
 import { useAuthStore } from '~/stores/auth'
 
+// Redirect users based on their session and preserve the requested page for sign-in.
 export default defineNuxtRouteMiddleware((to) => {
   if (import.meta.server || !to.matched.length) {
     return

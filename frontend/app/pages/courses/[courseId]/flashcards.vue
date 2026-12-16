@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { formatEntryDate } from '~/data/notewise'
 import { useCourseWorkspaceStore } from '~/stores/courseWorkspace'
 
 const courseId = String(useRoute().params.courseId)
@@ -8,6 +7,7 @@ const query = ref('')
 const sort = ref('Reihenfolge')
 const sortOptions = ['Reihenfolge', 'Neueste zuerst', 'Älteste zuerst']
 const selected = ref<string[]>([])
+// Filter cards by name and apply the selected date order.
 const visible = computed(() => {
   const term = query.value.trim().toLocaleLowerCase('de')
   const matches = cards.value.filter(card => card.name.toLocaleLowerCase('de').includes(term))
@@ -34,12 +34,14 @@ function toggle(id: string, checked: boolean | 'indeterminate') {
     : selected.value.filter(item => item !== id)
 }
 
+// Open the selected card with its answer hidden.
 function openCard(card: (typeof cards.value)[number]) {
   activeCard.value = card
   showAnswer.value = false
   viewing.value = true
 }
 
+// Create a card from the question and answer, then reset the form.
 function addCard() {
   if (!question.value.trim() || !answer.value.trim()) return
 
