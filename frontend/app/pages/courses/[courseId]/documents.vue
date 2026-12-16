@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DocumentUpload from '~/components/DocumentUpload.vue'
 import { useFlashcardsStore } from '~/stores/flashcards'
-import { courseDocumentsPath, formatDocumentName, type CourseDocument } from '~/utils/courseDocuments'
+import { courseDocumentsPath, type CourseDocument } from '~/utils/courseDocuments'
 
 const route = useRoute()
 const { $auth } = useNuxtApp()

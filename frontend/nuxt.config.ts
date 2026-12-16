@@ -42,6 +42,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-30',
 
   typescript: {
+    appTsConfig: {
+      include: ['../tests/**/*.test.ts']
+    },
     nodeTsConfig: {
       include: ['../vitest.config.ts', '../playwright.config.ts', '../e2e/**/*.ts'],
       compilerOptions: {

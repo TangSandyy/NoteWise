@@ -1,13 +1,15 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useCourseFlashcards } from '~/composables/useCourseFlashcards'
+import type { NuxtApp } from '#app'
+import { useCourseFlashcards, type Flashcard } from '~/composables/useCourseFlashcards'
 import { useFlashcardsStore } from '~/stores/flashcards'
+import type { CourseDocument } from '~/utils/courseDocuments'
 
-const fetchApi = vi.fn()
+const fetchApi = vi.fn<NuxtApp['$auth']['fetch']>()
 const documentsPath = '/api/courses/42/documents'
-const firstDocument = { id: 8, fileName: 'Lecture.pdf', uploadedAt: '2026-12-14T10:00:00' }
+const firstDocument = { id: 8, fileName: 'Lecture.pdf', uploadedAt: '2026-12-14T10:00:00' } satisfies CourseDocument
 const secondDocument = { ...firstDocument, id: 9, fileName: 'Exercises.pdf' }
-const card = { id: 1, question: 'What is a touchpoint?', answer: 'A point of contact.', createdAt: '2026-12-14T10:01:00' }
+const card: Flashcard = { id: 1, question: 'What is a touchpoint?', answer: 'A point of contact.', createdAt: '2026-12-14T10:01:00' }
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -48,14 +50,14 @@ describe('flashcards store', () => {
   })
 
   it('keeps new cards when an older overview response arrives after generation', async () => {
-    const requestStarted = Promise.withResolvers()
-    const response = Promise.withResolvers()
+    const requestStarted = Promise.withResolvers<undefined>()
+    const response = Promise.withResolvers<Flashcard[]>()
     fetchApi
       .mockResolvedValueOnce([firstDocument])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([firstDocument])
       .mockImplementationOnce(() => {
-        requestStarted.resolve()
+        requestStarted.resolve(undefined)
         return response.promise
       })
       .mockResolvedValueOnce([card])

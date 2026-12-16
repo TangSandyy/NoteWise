@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { FlashcardDeck } from '~/composables/useCourseFlashcards'
 import { useFlashcardsStore } from '~/stores/flashcards'
-import { formatDocumentName } from '~/utils/courseDocuments'
 
 definePageMeta({ courseTitle: 'Karteikarten lernen' })
 
@@ -102,8 +101,11 @@ onMounted(loadDeck)
         >
           <Transition
             :key="currentCard.id"
-            name="card-flip"
             mode="out-in"
+            enter-active-class="motion-safe:[transition:transform_180ms_ease-out]"
+            enter-from-class="[transform:rotateY(-90deg)]"
+            leave-active-class="motion-safe:[transition:transform_180ms_ease-in]"
+            leave-to-class="[transform:rotateY(90deg)]"
           >
             <UCard
               :key="answerVisible ? 'answer' : 'question'"
@@ -216,29 +218,6 @@ onMounted(loadDeck)
 @media (min-width: 40rem) {
   [data-study-card] {
     min-block-size: clamp(24rem, 56dvh, 34rem);
-  }
-}
-
-.card-flip-leave-active {
-  transition: transform 180ms ease-in;
-}
-
-.card-flip-enter-active {
-  transition: transform 180ms ease-out;
-}
-
-.card-flip-leave-to {
-  transform: rotateY(90deg);
-}
-
-.card-flip-enter-from {
-  transform: rotateY(-90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card-flip-leave-active,
-  .card-flip-enter-active {
-    transition: none;
   }
 }
 </style>

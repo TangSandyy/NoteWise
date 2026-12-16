@@ -1,8 +1,9 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { NuxtApp } from '#app'
 import { useCoursesStore } from '~/stores/courses'
 
-const fetchCourses = vi.fn()
+const fetchCourses = vi.fn<NuxtApp['$auth']['fetch']>()
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -48,6 +49,6 @@ describe('courses store', () => {
 
     await store.loadCourses()
     expect(store.status).toBe('loaded')
-    expect(store.courses[0].id).toBe('7')
+    expect(store.courses[0]?.id).toBe('7')
   })
 })

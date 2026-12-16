@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useLocale } from '@nuxt/ui/composables/useLocale'
-import { formatDocumentName } from '~/utils/courseDocuments'
 
 const file = ref<File | null>(null)
 const toast = useToast()
