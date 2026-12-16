@@ -116,38 +116,6 @@ public class DocumentChatService {
         return new ChatResponse(startMessage);
     }
 
-/*    // Starte Chat zu einem spezifischen Dokument
-    @Transactional
-    public ChatResponse startChat(Long courseId, Long documentId, User user) {
-        // Prüfe, ob das Dokument zu diesem Kurs und dem eingeloggten User gehört
-        StudyDocument document = findOwnDocument(courseId, documentId, user);
-
-        // Prüfe, ob das Dokument schon in der Vektor-DB liegt
-        boolean alreadyIndexed = !vectorStore.similaritySearch(SearchRequest.builder()
-                .query(document.getFileName()).topK(1)
-                .filterExpression("studyDocumentId == " +
-                        document.getId()).build()).isEmpty();
-
-        if (!alreadyIndexed) {
-            // Lies den Text aus, falls er noch fehlt
-            if (document.getContent() == null || document.getContent().isBlank()) {
-                document.setContent(extractText(document));
-                if (document.getContent().isBlank()) {
-                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT,
-                            "Im PDF wurde kein Text gefunden.");
-                }
-            }
-            // Text in Chunks zerlegen und in die Vektor-Datenbank legen
-            indexingService.index(document);
-        }
-
-        // Lösche bisherigen Gesprächsverlauf zu diesem Dokument, falls es noch welchen gibt
-        chatMemory.clear(conversationId(document, user));
-
-        return new ChatResponse("Chat gestartet. Stelle mir eine Frage zum Dokument " +
-                document.getFileName() + "!");
-    }*/
-
     @Transactional(readOnly = true)
     public ChatResponse ask(Long courseId, String question, User user) {
         // Prüfe, ob der Kurs dem eingeloggten User gehört
@@ -203,39 +171,6 @@ public class DocumentChatService {
         return new ChatResponse(answer);
     }
 
-    /*@Transactional(readOnly = true)
-    public ChatResponse ask(Long courseId, Long documentId, String question, User user) {
-        StudyDocument document = findOwnDocument(courseId, documentId, user);
-
-        // Passende Chunks aus dem Dokument abfragen
-        List<Document> chunks = vectorStore.similaritySearch(SearchRequest.builder()
-                .query(question).topK(5).filterExpression("studyDocumentId == " +
-                        document.getId()).build());
-
-        if (chunks.isEmpty()) {
-            return new ChatResponse("Zu diesem Dokument wurden noch keine Inhalte gefunden");
-        }
-
-        // Chunks zu einem Kontext zusammenbauen
-        String context = chunks.stream().map(Document::getText).collect(Collectors.joining("\n---\n"));
-
-        // Prompt bauen und KI fragen
-        String answer = chatClient.prompt()
-                // sagt dem Gedächtnis, zu welchem Gespräch diese Frage gehört
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId(document, user)))
-                .user(u -> u.text("""
-                                Textauszüge aus dem Dokument "{fileName}":
-                                {context}
-                                
-                                Frage: {question}
-                                """)
-                        .param("fileName", document.getFileName())
-                        .param("context", context)
-                        .param("question", question))
-                .call().content();
-        return new ChatResponse(answer);
-    }*/
-
     @Transactional(readOnly = true)
     public void endChat(Long courseId, User user) {
         Course course = findOwnCourse(courseId, user);
@@ -247,13 +182,6 @@ public class DocumentChatService {
         return courseRepository.findByIdAndUserId(courseId, user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Der Kurs wurde nicht gefunden."));
     }
-
-//    private StudyDocument findOwnDocument(Long courseId, Long documentId, User user) {
-//        return studyDocumentRepository.findByIdAndCourseId(documentId, courseId)
-//                .filter(doc -> doc.getCourse().getUser().getId().equals(user.getId()))
-//                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument mit ID " + documentId +
-//                        " nicht gefunden"));
-//    }
 
     private boolean documentPrepared(StudyDocument document) {
         boolean alreadyIndexed = !vectorStore.similaritySearch(SearchRequest.builder()
