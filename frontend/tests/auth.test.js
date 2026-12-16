@@ -134,6 +134,21 @@ describe('Keycloak callback', () => {
       .toBe(fetchApi.mock.calls[0][1].headers.Authorization)
   })
 
+  it('honors a longer flashcard generation timeout and keeps automatic retries disabled', async () => {
+    const fetchApi = vi.fn().mockResolvedValue([])
+    const { api } = await loadAuth({ fetchProfile: fetchApi })
+    const path = '/api/courses/42/documents/8/flashcards'
+
+    await api.fetch(path, { method: 'POST', timeout: 120_000 })
+
+    expect(fetchApi).toHaveBeenCalledWith(path, expect.objectContaining({
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-access-token' },
+      timeout: 120_000,
+      retry: 0
+    }))
+  })
+
   it('keeps the user signed out when authentication fails', async () => {
     const { auth, session } = await loadAuth()
     await auth.login(next)

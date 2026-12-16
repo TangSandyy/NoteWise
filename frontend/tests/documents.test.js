@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isDocumentUploadDisabled, uploadCourseDocument } from '~/utils/courseDocuments'
+import { formatDocumentName, isDocumentUploadDisabled, uploadCourseDocument } from '~/utils/courseDocuments'
+
+it('hides only the final PDF extension in document labels', () => {
+  expect(formatDocumentName('lecture.pdf')).toBe('lecture')
+  expect(formatDocumentName('lecture.pdf.notes.PDF')).toBe('lecture.pdf.notes')
+  expect(formatDocumentName('lecture')).toBe('lecture')
+})
 
 describe('course document upload', () => {
   it('disables the upload button until a file is selected or dropped', () => {

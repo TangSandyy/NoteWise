@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import DocumentUpload from '~/components/DocumentUpload.vue'
+import { useFlashcardsStore } from '~/stores/flashcards'
+import { courseDocumentsPath, formatDocumentName, type CourseDocument } from '~/utils/courseDocuments'
 
 const route = useRoute()
 const { $auth } = useNuxtApp()
+const flashcards = useFlashcardsStore()
 const upload = useTemplateRef<InstanceType<typeof DocumentUpload>>('upload')
-
-interface CourseDocument {
-  id: string | number
-  fileName: string
-  uploadedAt: string
-}
 
 const courseId = computed(() => String(route.params.courseId))
 const documents = ref<CourseDocument[]>([])
@@ -40,7 +37,7 @@ async function loadDocuments() {
 
   try {
     documents.value = await $auth.fetch<CourseDocument[]>(
-      `/api/courses/${encodeURIComponent(courseId.value)}/documents`
+      courseDocumentsPath(courseId.value)
     )
   } catch {
     documentsError.value = 'Dokumente konnten nicht geladen werden. Bitte versuche es erneut.'
@@ -51,15 +48,17 @@ async function loadDocuments() {
 
 // Delete the document from the course, then remove it from the list and selection.
 async function deleteDocument(document: CourseDocument) {
+  const id = courseId.value
   deletingDocumentId.value = document.id
   error.value = ''
   statusMessage.value = ''
 
   try {
     await $auth.fetch(
-      `/api/courses/${encodeURIComponent(courseId.value)}/documents/${encodeURIComponent(String(document.id))}`,
+      `${courseDocumentsPath(id)}/${encodeURIComponent(String(document.id))}`,
       { method: 'DELETE' }
     )
+    flashcards.invalidateCourse(id)
     documents.value = documents.value.filter(item => item.id !== document.id)
     toggleDocument(document.id, false)
     statusMessage.value = 'Dokument wurde gelöscht.'
@@ -72,12 +71,14 @@ async function deleteDocument(document: CourseDocument) {
 
 // Upload the file, clear the picker, and refresh the document list.
 async function handleUpload(file: File) {
+  const id = courseId.value
   uploading.value = true
   error.value = ''
   statusMessage.value = ''
 
   try {
-    await uploadCourseDocument($auth.fetch, courseId.value, file)
+    await uploadCourseDocument($auth.fetch, id, file)
+    flashcards.invalidateCourse(id)
     upload.value?.reset()
     statusMessage.value = 'Dokument wurde hochgeladen.'
     await loadDocuments()
@@ -143,7 +144,7 @@ onMounted(loadDocuments)
                 <td>
                   <UCheckbox
                     :model-value="selected.includes(String(document.id))"
-                    :aria-label="`${document.fileName} auswählen`"
+                    :aria-label="`${formatDocumentName(document.fileName)} auswählen`"
                     @update:model-value="toggleDocument(document.id, $event)"
                   />
                 </td>
@@ -159,7 +160,7 @@ onMounted(loadDocuments)
                   </UBadge>
                 </td>
                 <td class="wrap-anywhere">
-                  {{ document.fileName }}
+                  {{ formatDocumentName(document.fileName) }}
                 </td>
                 <td class="w-[1%]">
                   <UDropdownMenu
@@ -176,7 +177,7 @@ onMounted(loadDocuments)
                       color="neutral"
                       variant="ghost"
                       :loading="deletingDocumentId === document.id"
-                      :aria-label="`Aktionen für ${document.fileName}`"
+                      :aria-label="`Aktionen für ${formatDocumentName(document.fileName)}`"
                     />
                   </UDropdownMenu>
                 </td>

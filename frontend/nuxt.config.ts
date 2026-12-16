@@ -43,7 +43,7 @@ export default defineNuxtConfig({
 
   typescript: {
     nodeTsConfig: {
-      include: ['../vitest.config.ts'],
+      include: ['../vitest.config.ts', '../playwright.config.ts', '../e2e/**/*.ts'],
       compilerOptions: {
         types: ['node']
       }
