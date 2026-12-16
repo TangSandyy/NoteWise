@@ -24,6 +24,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 @Service
@@ -42,6 +44,9 @@ public class DocumentChatService {
     private final ChatMemory chatMemory; // Derzeitiger Standard von Spring AI: max. 20 Nachrichten werden gespeichert
     private final DocumentTextExtractorService textExtractor;
     private final DocumentIndexingService indexingService;
+
+    // Gespräche, die mit startChat gestartet und noch nicht beendet wurden
+    private final Set<String> activeChats = ConcurrentHashMap.newKeySet();
 
     public DocumentChatService(ChatClient.Builder chatClientBuilder,
                                VectorStore vectorStore,
@@ -98,6 +103,7 @@ public class DocumentChatService {
         chatMemory.clear(conversationId(course, user));
 
         // Chat gestartet - Rückmeldung und Kursname ausgeben
+        activeChats.add(conversationId(course, user));
         String startMessage = "Chat zu " + course.getName() + " gestartet.";
 
         if (skippedDocuments.isEmpty()) {
@@ -146,6 +152,12 @@ public class DocumentChatService {
     public ChatResponse ask(Long courseId, String question, User user) {
         // Prüfe, ob der Kurs dem eingeloggten User gehört
         Course course = findOwnCourse(courseId, user);
+
+        // Prüfe, ob noch ein gestarteter Chat zum Kurs existiert
+        if (!activeChats.contains(conversationId(course, user))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Der Chat wurde noch nicht gestartet. Bitte zuerst /chat/start aufrufen.");
+        }
 
         // Alle Dokumente des Kurses
         Map<Long, String> fileNames = studyDocumentRepository.findByCourseId(course.getId()).stream()
