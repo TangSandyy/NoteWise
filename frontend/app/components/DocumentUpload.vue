@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useLocale } from '@nuxt/ui/composables/useLocale'
+
 const file = ref<File | null>(null)
 const toast = useToast()
+const appConfig = useAppConfig()
+const { t } = useLocale()
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 
@@ -63,7 +67,22 @@ defineExpose({ reset })
         layout="list"
         :disabled="loading"
         class="w-full min-h-48"
-      />
+      >
+        <template #file-name="{ file: selectedFile }">
+          {{ formatDocumentName(selectedFile.name) }}
+        </template>
+        <template #file-trailing="{ file: selectedFile, index, removeFile, ui }">
+          <UButton
+            color="neutral"
+            variant="link"
+            :class="ui.fileTrailingButton()"
+            :disabled="loading"
+            :aria-label="t('fileUpload.removeFile', { filename: formatDocumentName(selectedFile.name) })"
+            :trailing-icon="appConfig.ui.icons.close"
+            @click.stop.prevent="removeFile(index)"
+          />
+        </template>
+      </UFileUpload>
 
       <UButton
         label="Dokument hochladen"

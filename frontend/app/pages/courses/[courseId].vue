@@ -9,8 +9,14 @@ const { courses, status, error } = storeToRefs(coursesStore)
 const courseId = computed(() => String(route.params.courseId))
 const coursePath = computed(() => `/courses/${encodeURIComponent(courseId.value)}`)
 const course = computed(() => courses.value.find(item => item.id === courseId.value))
-const section = computed(() => courseSections.find(item => route.path.endsWith(`/${item.path}`)))
-const title = computed(() => section.value?.title ?? 'Kursübersicht')
+const section = computed(() => courseSections.find(({ path }) => {
+  const sectionPath = `${coursePath.value}/${path}`
+  return route.path === sectionPath || route.path.startsWith(`${sectionPath}/`)
+}))
+const title = computed(() => typeof route.meta.courseTitle === 'string'
+  ? route.meta.courseTitle
+  : section.value?.title ?? 'Kursübersicht'
+)
 const sidebarOpen = ref(true)
 
 // Ensure direct links can resolve the course from the shared list.
@@ -49,7 +55,7 @@ useHead({ title })
           v-for="item in courseSections"
           :key="item.path"
           :to="`${coursePath}/${item.path}`"
-          :aria-current="section?.path === item.path ? 'page' : undefined"
+          :aria-current="section?.path === item.path ? (route.path === `${coursePath}/${item.path}` ? 'page' : 'location') : undefined"
           :icon="item.icon"
           :color="section?.path === item.path ? 'primary' : 'neutral'"
           variant="ghost"

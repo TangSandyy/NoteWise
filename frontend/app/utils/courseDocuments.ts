@@ -1,7 +1,21 @@
+export interface CourseDocument {
+  id: string | number
+  fileName: string
+  uploadedAt: string
+}
+
 type DocumentApiFetch = (
   path: string,
   options: { method: 'POST', body: FormData }
 ) => Promise<unknown>
+
+export function courseDocumentsPath(courseId: string | number) {
+  return `/api/courses/${encodeURIComponent(String(courseId))}/documents`
+}
+
+export function formatDocumentName(fileName: string) {
+  return fileName.replace(/\.pdf$/i, '') || 'PDF-Dokument'
+}
 
 export function isDocumentUploadDisabled(file: File | null, loading: boolean) {
   return !file || loading
@@ -13,7 +27,7 @@ export function uploadCourseDocument(fetchApi: DocumentApiFetch, courseId: strin
   formData.append('file', file)
 
   return fetchApi(
-    `/api/courses/${encodeURIComponent(courseId)}/documents`,
+    courseDocumentsPath(courseId),
     { method: 'POST', body: formData }
   )
 }

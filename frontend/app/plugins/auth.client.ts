@@ -52,7 +52,7 @@ export default defineNuxtPlugin({
         ...options,
         baseURL: config.public.apiBaseUrl,
         headers: { Authorization: `Bearer ${keycloak.token}` },
-        timeout: 8000,
+        timeout: options.timeout ?? 8000,
         retry: 0
       })
     }
