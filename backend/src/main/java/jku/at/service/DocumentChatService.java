@@ -240,6 +240,7 @@ public class DocumentChatService {
     public void endChat(Long courseId, User user) {
         Course course = findOwnCourse(courseId, user);
         chatMemory.clear(conversationId(course, user));
+        activeChats.remove(conversationId(course, user));
     }
 
     private Course findOwnCourse(Long courseId, User user) {
