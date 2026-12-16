@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { expect } from '@playwright/test'
 
 export const frontendUrl = 'http://localhost:3000'
@@ -11,7 +10,6 @@ export const keycloakUrl = 'http://localhost:8180'
 const coursesUrl = `${apiUrl}/api/courses`
 const backendDir = fileURLToPath(new URL('../../backend/', import.meta.url))
 const readablePdf = fileURLToPath(new URL('./fixtures/lecture.pdf', import.meta.url))
-const runCommand = promisify(execFile)
 
 export const uploadCases = {
   readable: {
@@ -25,7 +23,7 @@ export const uploadCases = {
       await expect(page.getByText('Dokument wurde hochgeladen.', { exact: true })).toBeVisible()
       await expect(page.getByRole('cell', { name: 'lecture', exact: true })).toBeVisible()
 
-      const content = await queryPostgres(`SELECT content FROM study_document WHERE id = ${id} AND course_id = ${courseId}`)
+      const content = await queryPostgres(`SELECT content FROM public.study_document WHERE id = ${id} AND course_id = ${courseId}`)
       expect(content).toContain('NoteWise Playwright upload fixture')
     }
   },
@@ -40,7 +38,7 @@ export const uploadCases = {
     async verify(page, _response, courseId) {
       await expect(page.getByRole('alert')).toHaveText('Dokument konnte nicht hochgeladen werden. Bitte versuche es erneut.')
       await expect(page.getByRole('cell', { name: 'unreadable', exact: true })).toHaveCount(0)
-      expect(await queryPostgres(`SELECT count(*) FROM study_document WHERE course_id = ${courseId}`)).toBe('0')
+      expect(await queryPostgres(`SELECT count(*) FROM public.study_document WHERE course_id = ${courseId}`)).toBe('0')
     }
   }
 }
@@ -109,10 +107,17 @@ async function uploadPdf(page, courseId, file) {
   return response
 }
 
-async function queryPostgres(sql) {
-  const { stdout } = await runCommand('docker', [
-    'compose', 'exec', '-T', 'postgres', 'psql', '-XAt', '-v', 'ON_ERROR_STOP=1',
-    '-U', 'notewise', '-d', 'notewise', '-c', sql
-  ], { cwd: backendDir, timeout: 10_000 })
-  return stdout.trim()
+function queryPostgres(sql) {
+  return new Promise((resolve, reject) => {
+    execFile('docker', [
+      'compose', 'exec', '-T', 'postgres', 'psql', '-XAt', '-v', 'ON_ERROR_STOP=1',
+      '-U', 'notewise', '-d', 'notewise', '-c', sql
+    ], { cwd: backendDir, timeout: 10_000 }, (error, stdout) => {
+      if (error) {
+        reject(error)
+        return
+      }
+      resolve(stdout.trim())
+    })
+  })
 }
