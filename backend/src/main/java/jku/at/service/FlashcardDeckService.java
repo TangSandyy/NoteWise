@@ -1,6 +1,8 @@
 package jku.at.service;
 
 import jku.at.dto.FlashcardResponse;
+import jku.at.entity.Flashcard;
+import jku.at.entity.FlashcardStatus;
 import jku.at.entity.StudyDocument;
 import jku.at.entity.User;
 import jku.at.repository.FlashcardRepository;
@@ -74,6 +76,19 @@ public class FlashcardDeckService {
         } finally {
             generationsRunning.remove(document.getId());
         }
+    }
+
+    // Speichert, ob die Karte richtig oder falsch beantwortet wurde. Kann jederzeit wieder geändert werden.
+    @Transactional
+    public FlashcardResponse updateStatus(Long courseId, Long documentId, Long flashcardId, FlashcardStatus status,
+                                          User user) {
+        StudyDocument document = documentService.findOwnDocument(courseId, documentId, user);
+        Flashcard flashcard = flashcardRepository.findByIdAndStudyDocumentId(flashcardId, document.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Karteikarte mit ID " + flashcardId + " nicht gefunden"));
+
+        flashcard.setStatus(status);
+        return FlashcardResponse.from(flashcard);
     }
 
     @Transactional
