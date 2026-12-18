@@ -1,5 +1,6 @@
 package jku.at.service;
 
+import jku.at.dto.FlashcardProgressResponse;
 import jku.at.dto.FlashcardResponse;
 import jku.at.entity.Flashcard;
 import jku.at.entity.FlashcardStatus;
@@ -89,6 +90,25 @@ public class FlashcardDeckService {
 
         flashcard.setStatus(status);
         return FlashcardResponse.from(flashcard);
+    }
+
+    // Zählt, wie viele Karten des Sets richtig, falsch oder noch nicht beantwortet sind
+    @Transactional(readOnly = true)
+    public FlashcardProgressResponse getProgress(Long courseId, Long documentId, User user) {
+        StudyDocument document = documentService.findOwnDocument(courseId, documentId, user);
+        Long id = document.getId();
+        return new FlashcardProgressResponse(
+                flashcardRepository.countByStudyDocumentId(id),
+                flashcardRepository.countByStudyDocumentIdAndStatus(id, FlashcardStatus.CORRECT),
+                flashcardRepository.countByStudyDocumentIdAndStatus(id, FlashcardStatus.WRONG),
+                flashcardRepository.countByStudyDocumentIdAndStatus(id, FlashcardStatus.NOT_ANSWERED));
+    }
+
+    // Setzt alle Karten des Sets wieder auf "noch nicht beantwortet", wenn man von vorne lernen will
+    @Transactional
+    public void resetProgress(Long courseId, Long documentId, User user) {
+        StudyDocument document = documentService.findOwnDocument(courseId, documentId, user);
+        flashcardRepository.updateStatusForDocument(document.getId(), FlashcardStatus.NOT_ANSWERED);
     }
 
     @Transactional

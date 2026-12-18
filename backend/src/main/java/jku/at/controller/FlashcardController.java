@@ -1,6 +1,7 @@
 package jku.at.controller;
 
 import jakarta.validation.Valid;
+import jku.at.dto.FlashcardProgressResponse;
 import jku.at.dto.FlashcardResponse;
 import jku.at.dto.FlashcardStatusRequest;
 import jku.at.entity.User;
@@ -39,6 +40,21 @@ public class FlashcardController {
     public List<FlashcardResponse> generateFlashcards(@PathVariable Long courseId, @PathVariable Long documentId,
                                                       @AuthenticationPrincipal Jwt jwt) {
         return flashcardDeckService.generateFlashcards(courseId, documentId, currentUser(jwt));
+    }
+
+    // GET /api/courses/5/documents/3/flashcards/progress  -> { total, correct, wrong, notAnswered }
+    @GetMapping("/progress")
+    public FlashcardProgressResponse getProgress(@PathVariable Long courseId, @PathVariable Long documentId,
+                                                 @AuthenticationPrincipal Jwt jwt) {
+        return flashcardDeckService.getProgress(courseId, documentId, currentUser(jwt));
+    }
+
+    // POST /api/courses/5/documents/3/flashcards/reset  (alle Karten wieder auf NOT_ANSWERED)
+    @PostMapping("/reset")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetProgress(@PathVariable Long courseId, @PathVariable Long documentId,
+                              @AuthenticationPrincipal Jwt jwt) {
+        flashcardDeckService.resetProgress(courseId, documentId, currentUser(jwt));
     }
 
     // PATCH /api/courses/5/documents/3/flashcards/12  { "status": "CORRECT" }  (CORRECT, WRONG oder NOT_ANSWERED)
