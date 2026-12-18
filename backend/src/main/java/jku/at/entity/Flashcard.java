@@ -18,6 +18,12 @@ public class Flashcard {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String answer;
 
+    // Als Text gespeichert (z. B. "CORRECT"), damit es in der DB lesbar ist.
+    // Der Default in der DB sorgt dafür, dass auch schon vorhandene Karten einen Status bekommen.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(20) default 'NOT_ANSWERED'")
+    private FlashcardStatus status = FlashcardStatus.NOT_ANSWERED;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -59,6 +65,14 @@ public class Flashcard {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public FlashcardStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(FlashcardStatus status) {
+        this.status = status;
     }
 
     public StudyDocument getStudyDocument() {
