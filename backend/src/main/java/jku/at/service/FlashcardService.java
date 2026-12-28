@@ -98,7 +98,7 @@ public class FlashcardService {
                    eines Themas reicht nicht aus, wenn der Dokumenttext dazu keine fachliche
                    Aussage enthält. Wenn keine geeignete Karte möglich ist, gib
                    {"cards": []} zurück.
-                3. FOKUS: Konzentriere dich ausschließlich auf zentrale Fachbegriffe, 
+                3. FOKUS: Konzentriere dich ausschließlich auf zentrale Fachbegriffe,
                    Definitionen, Formeln, Theorien, Prozesse und Ursache-Wirkungs-Zusammenhänge.
                 4. QUALITÄT: Formuliere klare, eindeutige Fragen und prägnante,
                    korrekte Antworten, die sich hervorragend für die
