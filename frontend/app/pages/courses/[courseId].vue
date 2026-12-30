@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
+import type { DropdownMenuItem } from '@nuxt/ui'
 import { courseSections } from '~/data/navigation'
 import { useCoursesStore } from '~/stores/courses'
 
@@ -19,6 +20,23 @@ const title = computed(() => typeof route.meta.courseTitle === 'string'
 )
 const sidebarOpen = ref(true)
 
+// Switch to another course while staying in the current section (e.g. Dokumente).
+const courseSwitcherItems = computed<DropdownMenuItem[][]>(() => [
+  [
+    { type: 'label', label: 'Kurs wechseln' },
+    ...courses.value.map(item => ({
+      label: item.name,
+      icon: item.icon,
+      to: `/courses/${encodeURIComponent(item.id)}/${section.value?.path ?? 'flashcards'}`,
+      active: item.id === courseId.value,
+      color: item.id === courseId.value ? 'primary' as const : undefined
+    }))
+  ],
+  [
+    { label: 'Alle Kurse', icon: 'i-lucide-layout-grid', to: '/courses' }
+  ]
+])
+
 // Ensure direct links can resolve the course from the shared list.
 onMounted(() => {
   void coursesStore.loadCourses()
@@ -37,15 +55,23 @@ useHead({ title })
       id="course-sidebar"
       class="border-b border-workspace-border bg-workspace p-4 min-[761px]:border-r min-[761px]:border-b-0"
     >
-      <UButton
-        to="/courses"
-        color="neutral"
-        variant="outline"
-        :icon="course?.icon ?? 'i-lucide-book-open'"
-        block
+      <UDropdownMenu
+        :items="courseSwitcherItems"
+        :content="{ align: 'start' }"
+        :ui="{ content: 'w-(--reka-dropdown-menu-trigger-width) min-w-56' }"
       >
-        {{ course?.name ?? `Kurs ${courseId}` }}
-      </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          :icon="course?.icon ?? 'i-lucide-book-open'"
+          trailing-icon="i-lucide-chevrons-up-down"
+          :aria-label="`Kurs wechseln, aktuell: ${course?.name ?? `Kurs ${courseId}`}`"
+          block
+          :ui="{ trailingIcon: 'ms-auto' }"
+        >
+          {{ course?.name ?? `Kurs ${courseId}` }}
+        </UButton>
+      </UDropdownMenu>
 
       <nav
         aria-label="Kursnavigation"

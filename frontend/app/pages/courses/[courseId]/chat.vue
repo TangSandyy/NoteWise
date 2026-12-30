@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { useCourseWorkspaceStore } from '~/stores/courseWorkspace'
 
-const courseId = String(useRoute().params.courseId)
-const { messages } = toRefs(useCourseWorkspaceStore().workspaceFor(courseId))
+const route = useRoute()
+const workspaces = useCourseWorkspaceStore()
+const courseId = computed(() => String(route.params.courseId))
+// Follow the current course so a reused page never shows another course's chat.
+const messages = computed(() => workspaces.workspaceFor(courseId.value).messages)
 const draft = ref('')
+
+watch(courseId, () => {
+  draft.value = ''
+})
 const history = useTemplateRef<HTMLElement>('history')
 
 // Add the message and a demo reply, then scroll to the latest message.

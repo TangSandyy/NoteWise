@@ -11,6 +11,12 @@ interface CourseResponse {
   name: string
 }
 
+export interface CreateCourseInput {
+  name: string
+  courseNumber?: string
+  semester?: string
+}
+
 type CoursesStatus = 'idle' | 'loading' | 'loaded' | 'error'
 
 // Validate a backend course and convert its ID to a string for routing.
@@ -70,6 +76,37 @@ export const useCoursesStore = defineStore('courses', {
       })()
       requests.set(this, request)
       return request
+    },
+
+    // Create a course for the current user and add it to the cached list.
+    async createCourse(input: CreateCourseInput) {
+      const response = await useNuxtApp().$auth.fetch<CourseResponse>('/api/courses', {
+        method: 'POST',
+        body: {
+          name: input.name.trim(),
+          courseNumber: input.courseNumber?.trim() || null,
+          semester: input.semester?.trim() || null
+        }
+      })
+      const course = adaptCourse(response)
+
+      if (this.status === 'loaded') {
+        this.courses = [...this.courses, course]
+      } else {
+        // The list is not loaded (yet), so fetch it fresh including the new course.
+        this.status = 'idle'
+        void this.loadCourses()
+      }
+
+      return course
+    },
+
+    // Delete a course (incl. its documents and flashcards) and remove it from the cached list.
+    async deleteCourse(courseId: Course['id']) {
+      await useNuxtApp().$auth.fetch(`/api/courses/${encodeURIComponent(courseId)}`, {
+        method: 'DELETE'
+      })
+      this.courses = this.courses.filter(course => course.id !== courseId)
     }
   }
 })

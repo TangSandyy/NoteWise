@@ -2,7 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { useAuthStore } from '~/stores/auth'
 
-definePageMeta({ layout: 'sign-in-request', guestOnly: true })
+definePageMeta({ layout: 'auth', guestOnly: true })
 useHead({ title: 'Not logged in' })
 
 const route = useRoute()

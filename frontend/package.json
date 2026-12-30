@@ -10,7 +10,6 @@
     "postinstall": "nuxt prepare",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:mcp": "node scripts/test-playwright-mcp.mjs",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck"
   },

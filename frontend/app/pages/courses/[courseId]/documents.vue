@@ -32,18 +32,20 @@ function toggleDocument(id: string | number, checked: boolean | 'indeterminate')
 
 // Fetch the course's documents and show an error if the request fails.
 async function loadDocuments() {
+  const id = courseId.value
   loadingDocuments.value = true
   documentsError.value = ''
 
   try {
-    documents.value = await $auth.fetch<CourseDocument[]>(
-      courseDocumentsPath(courseId.value)
-    )
+    const result = await $auth.fetch<CourseDocument[]>(courseDocumentsPath(id))
+    // Ignore responses for a course the user already switched away from.
+    if (id !== courseId.value) return
+    documents.value = result
   } catch {
+    if (id !== courseId.value) return
     documentsError.value = 'Dokumente konnten nicht geladen werden. Bitte versuche es erneut.'
-  } finally {
-    loadingDocuments.value = false
   }
+  loadingDocuments.value = false
 }
 
 // Delete the document from the course, then remove it from the list and selection.
@@ -89,7 +91,14 @@ async function handleUpload(file: File) {
   }
 }
 
-onMounted(loadDocuments)
+// Reload whenever the course changes, even if this page instance is reused.
+watch(courseId, () => {
+  documents.value = []
+  selected.value = []
+  error.value = ''
+  statusMessage.value = ''
+  void loadDocuments()
+}, { immediate: true })
 </script>
 
 <template>

@@ -75,23 +75,3 @@ pnpm test:e2e
 ```
 
 Playwright startet den lokalen Dev-Server oder verwendet den bereits laufenden Server auf `http://localhost:3000`.
-
-### Playwright-MCP-Tests ausführen
-
-Für die MCP-Tests gelten dieselben Voraussetzungen und die Chromium-Installation aus dem vorherigen Abschnitt.
-
-**Frontend starten**
-
-```bash
-cd frontend
-pnpm dev
-```
-
-**Tests in einem zweiten Terminal ausführen**
-
-```bash
-cd frontend
-pnpm test:e2e:mcp
-```
-
-Das Skript startet den Playwright-MCP-Server und führt die dafür eingebundenen End-to-End-Tests aus.

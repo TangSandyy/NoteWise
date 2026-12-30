@@ -3,12 +3,13 @@ import type { CourseFlashcardDeck, Flashcard, FlashcardDeck } from '~/composable
 import { useFlashcardsStore } from '~/stores/flashcards'
 import { formatDocumentName } from '~/utils/courseDocuments'
 
-const courseId = String(useRoute().params.courseId)
-const coursePath = `/courses/${encodeURIComponent(courseId)}`
-const documentsRoute = `${coursePath}/documents`
+const route = useRoute()
+const courseId = computed(() => String(route.params.courseId))
+const coursePath = computed(() => `/courses/${encodeURIComponent(courseId.value)}`)
+const documentsRoute = computed(() => `${coursePath.value}/documents`)
 const flashcards = useFlashcardsStore()
 
-const decks = computed(() => flashcards.decksFor(courseId))
+const decks = computed(() => flashcards.decksFor(courseId.value))
 const retrying = reactive(new Set<CourseFlashcardDeck['document']['id']>())
 const loading = ref(true)
 const loadError = ref(false)
@@ -35,16 +36,19 @@ function openCard(card: Flashcard) {
   previewOpen.value = true
 }
 
+// Load the decks of the current course; ignore results of a course the user already left.
 async function loadDecks() {
+  const id = courseId.value
   loading.value = true
   loadError.value = false
   try {
-    await flashcards.loadCourseDecks(courseId)
+    await flashcards.loadCourseDecks(id)
+    if (id !== courseId.value) return
   } catch {
+    if (id !== courseId.value) return
     loadError.value = true
-  } finally {
-    loading.value = false
   }
+  loading.value = false
 }
 
 async function retryDeck(deck: CourseFlashcardDeck) {
@@ -52,7 +56,7 @@ async function retryDeck(deck: CourseFlashcardDeck) {
   if (retrying.has(id)) return
 
   retrying.add(id)
-  await flashcards.refreshDeck(courseId, id).catch(() => undefined)
+  await flashcards.refreshDeck(courseId.value, id).catch(() => undefined)
   retrying.delete(id)
 }
 
@@ -65,13 +69,14 @@ function openCreate() {
 async function createFlashcards() {
   const deck = decks.value.find(({ document }) => String(document.id) === selectedDocumentId.value)
   if (generating.value || deck?.cards?.length !== 0) return
+  const id = courseId.value
 
   generating.value = true
   generationError.value = ''
   statusMessage.value = ''
 
   try {
-    const cards = await flashcards.generateDeck(courseId, deck.document.id)
+    const cards = await flashcards.generateDeck(id, deck.document.id)
     statusMessage.value = cards.length
       ? 'Karteikarten wurden erstellt.'
       : 'Für dieses Dokument wurden keine Karteikarten erstellt.'
@@ -80,7 +85,7 @@ async function createFlashcards() {
     const status = error && typeof error === 'object' && 'statusCode' in error ? error.statusCode : undefined
     if (status === 409) {
       // Another request may have already generated and saved this deck.
-      const savedCards = await flashcards.refreshDeck(courseId, deck.document.id).catch(() => undefined)
+      const savedCards = await flashcards.refreshDeck(id, deck.document.id).catch(() => undefined)
       if (savedCards?.length) {
         statusMessage.value = 'Die vorhandenen Karteikarten wurden geladen.'
         creating.value = false
@@ -97,7 +102,15 @@ async function createFlashcards() {
   }
 }
 
-onMounted(loadDecks)
+// Reload whenever the course changes, even if this page instance is reused.
+watch(courseId, () => {
+  creating.value = false
+  previewOpen.value = false
+  statusMessage.value = ''
+  generationError.value = ''
+  retrying.clear()
+  void loadDecks()
+}, { immediate: true })
 </script>
 
 <template>

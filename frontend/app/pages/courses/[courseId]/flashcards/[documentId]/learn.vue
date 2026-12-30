@@ -5,9 +5,9 @@ import { useFlashcardsStore } from '~/stores/flashcards'
 definePageMeta({ courseTitle: 'Karteikarten lernen' })
 
 const route = useRoute()
-const courseId = String(route.params.courseId)
-const documentId = String(route.params.documentId)
-const overviewPath = `/courses/${encodeURIComponent(courseId)}/flashcards`
+const courseId = computed(() => String(route.params.courseId))
+const documentId = computed(() => String(route.params.documentId))
+const overviewPath = computed(() => `/courses/${encodeURIComponent(courseId.value)}/flashcards`)
 const flashcards = useFlashcardsStore()
 
 const deck = ref<FlashcardDeck>()
@@ -18,18 +18,24 @@ const answerVisible = ref(false)
 
 const currentCard = computed(() => deck.value?.cards[cardIndex.value])
 
+// Load the deck for the current route; ignore results of a deck the user already left.
 async function loadDeck() {
+  const key = `${courseId.value}/${documentId.value}`
+  const isCurrent = () => key === `${courseId.value}/${documentId.value}`
+  deck.value = undefined
   loading.value = true
   loadError.value = false
   try {
-    deck.value = await flashcards.loadStudyDeck(courseId, documentId)
+    const result = await flashcards.loadStudyDeck(courseId.value, documentId.value)
+    if (!isCurrent()) return
+    deck.value = result
     cardIndex.value = 0
     answerVisible.value = false
   } catch {
+    if (!isCurrent()) return
     loadError.value = true
-  } finally {
-    loading.value = false
   }
+  loading.value = false
 }
 
 function moveCard(direction: -1 | 1) {
@@ -40,7 +46,7 @@ function moveCard(direction: -1 | 1) {
   answerVisible.value = false
 }
 
-onMounted(loadDeck)
+watch([courseId, documentId], () => void loadDeck(), { immediate: true })
 </script>
 
 <template>

@@ -51,4 +51,55 @@ describe('courses store', () => {
     expect(store.status).toBe('loaded')
     expect(store.courses[0]?.id).toBe('7')
   })
+  it('creates a course and appends it to the loaded list', async () => {
+    fetchCourses
+      .mockResolvedValueOnce([{ id: 1, name: 'Mathematik' }])
+      .mockResolvedValueOnce({ id: 2, name: 'Service Engineering', courseNumber: '258.401', semester: null })
+    const store = useCoursesStore()
+    await store.loadCourses()
+
+    const course = await store.createCourse({ name: '  Service Engineering ', courseNumber: '258.401', semester: '' })
+
+    expect(fetchCourses).toHaveBeenLastCalledWith('/api/courses', {
+      method: 'POST',
+      body: { name: 'Service Engineering', courseNumber: '258.401', semester: null }
+    })
+    expect(course).toEqual({ id: '2', name: 'Service Engineering', icon: 'i-lucide-book-open' })
+    expect(store.courses.map(c => c.id)).toEqual(['1', '2'])
+  })
+
+  it('propagates create failures without changing the list', async () => {
+    fetchCourses
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('Bad Request'))
+    const store = useCoursesStore()
+    await store.loadCourses()
+
+    await expect(store.createCourse({ name: 'X' })).rejects.toThrow()
+    expect(store.courses).toEqual([])
+    expect(store.status).toBe('loaded')
+  })
+  it('deletes a course and removes it from the list', async () => {
+    fetchCourses
+      .mockResolvedValueOnce([{ id: 1, name: 'Mathematik' }, { id: 2, name: 'Physik' }])
+      .mockResolvedValueOnce(undefined)
+    const store = useCoursesStore()
+    await store.loadCourses()
+
+    await store.deleteCourse('1')
+
+    expect(fetchCourses).toHaveBeenLastCalledWith('/api/courses/1', { method: 'DELETE' })
+    expect(store.courses.map(c => c.id)).toEqual(['2'])
+  })
+
+  it('keeps the course when deletion fails', async () => {
+    fetchCourses
+      .mockResolvedValueOnce([{ id: 1, name: 'Mathematik' }])
+      .mockRejectedValueOnce(new Error('Server error'))
+    const store = useCoursesStore()
+    await store.loadCourses()
+
+    await expect(store.deleteCourse('1')).rejects.toThrow()
+    expect(store.courses.map(c => c.id)).toEqual(['1'])
+  })
 })
