@@ -41,7 +41,14 @@ class Flashcard <<Entity>> {
   - id: Long
   - question: String
   - answer: String
+  - status: FlashcardStatus
   - createdAt: LocalDateTime
+}
+
+enum FlashcardStatus {
+  NOT_ANSWERED
+  CORRECT
+  WRONG
 }
 
 class ExamQuestion <<Zusatzziel>> {
@@ -55,25 +62,17 @@ class Exam <<Zusatzziel>> {
   - examDate: LocalDate
 }
 
-class FlashcardReview <<Zusatzziel>> {
-  - id: Long
-  - correct: Boolean
-  - reviewedAt: LocalDateTime
-}
-
 User "1" -- "0..*" Course
 Course "1" *-- "0..*" StudyDocument
 StudyDocument "1" *-- "0..*" Summary
 StudyDocument "1" *-- "0..*" Flashcard
 StudyDocument "1" *.. "0..*" ExamQuestion
 Course "1" *.. "0..1" Exam
-Flashcard "1" *.. "0..*" FlashcardReview
+Flashcard --> FlashcardStatus
 
 note as Erweiterungen
   Graue Klassen sind Zusatzziele:
   - ExamQuestion: Prüfungsfragen (Wahr/Falsch)
-  - FlashcardReview: Lernfortschritt, speichert beim Lernen einer Karteikarte,
-    ob sie richtig/falsch beantwortet wurde
   - Exam: Kalender mit Tagen bis zur Klausur
 end note
 
