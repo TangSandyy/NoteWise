@@ -104,6 +104,7 @@ test('uploads a readable PDF and saves its extracted text', async ({ page }) => 
     await expect(page.getByText('Dokument wurde hochgeladen.', { exact: true })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'lecture', exact: true })).toBeVisible()
 
+    // noinspection SqlNoDataSourceInspection,SqlResolve
     const content = await queryPostgres(`SELECT content FROM public.study_document WHERE id = ${id} AND course_id = ${courseId}`)
     expect(content).toContain('NoteWise Playwright upload fixture')
   })
@@ -120,6 +121,7 @@ test('rejects an unreadable PDF and leaves the course empty', async ({ page }) =
 
     await expect(page.getByRole('alert')).toHaveText('Dokument konnte nicht hochgeladen werden. Bitte versuche es erneut.')
     await expect(page.getByRole('cell', { name: 'unreadable', exact: true })).toHaveCount(0)
+    // noinspection SqlNoDataSourceInspection,SqlResolve
     expect(await queryPostgres(`SELECT count(*) FROM public.study_document WHERE course_id = ${courseId}`)).toBe('0')
   })
 })

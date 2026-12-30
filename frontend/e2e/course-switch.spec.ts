@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { corsHeaders, mockKeycloak } from './mock-auth'
 
 const courses = [
   { id: 1, name: 'Mathematik' },
@@ -12,32 +13,8 @@ const cardsByDocument = new Map([
   [11, [{ id: 1, question: 'Was ist eine Ableitung?', answer: 'Steigung.', createdAt: '2026-12-14T10:01:00' }]],
   [21, [{ id: 2, question: 'Was ist Kraft?', answer: 'Masse mal Beschleunigung.', createdAt: '2026-12-14T10:01:00' }]]
 ])
-const corsHeaders = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, DELETE, OPTIONS',
-  'access-control-allow-headers': 'authorization, content-type'
-}
-
 async function mockBackend(page: Page) {
-  await page.route('**/_fonts/**', route => route.abort())
-  await page.route(url => url.pathname.endsWith('/protocol/openid-connect/auth'), (route) => {
-    const { searchParams } = new URL(route.request().url())
-    const callback = new URL(searchParams.get('redirect_uri')!)
-    callback.searchParams.set('state', searchParams.get('state')!)
-    callback.searchParams.set('code', 'sample-code')
-    return route.fulfill({ status: 302, headers: { location: callback.href } })
-  })
-  await page.route(url => url.pathname.endsWith('/protocol/openid-connect/token'), async (route) => {
-    const request = route.request()
-    const headers = {
-      ...corsHeaders,
-      'access-control-allow-origin': await request.headerValue('origin') ?? 'null',
-      'access-control-allow-credentials': 'true'
-    }
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
-    const claims = Buffer.from(JSON.stringify({ sub: 'sample-user', iat: 1760000000, exp: 1760003600 })).toString('base64url')
-    return route.fulfill({ headers, json: { access_token: `e30.${claims}.sample` } })
-  })
+  await mockKeycloak(page)
   await page.route(url => url.pathname.startsWith('/api/'), async (route) => {
     await new Promise(resolve => setTimeout(resolve, 400))
     const request = route.request()

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import { corsHeaders, mockKeycloak } from './mock-auth'
 
 const course = { id: 42, name: 'Service Engineering' }
 const overview = `/#/courses/${course.id}/flashcards`
@@ -12,39 +13,9 @@ const cards = [
   { id: 1, question: 'Was ist ein Touchpoint?', answer: 'Ein Kontaktpunkt.', createdAt: '2026-12-14T10:01:00' },
   { id: 2, question: 'Was zeigt ein Service Blueprint?', answer: 'Den Ablauf einer Dienstleistung.', createdAt: '2026-12-14T10:01:00' }
 ] as const
-const corsHeaders = {
-  'access-control-allow-origin': '*',
-  'access-control-allow-methods': 'GET, POST, OPTIONS',
-  'access-control-allow-headers': 'authorization, content-type'
-}
-
 async function mockCourse(page: Page, documents: typeof lecture[], decks: Map<number, typeof cards>, failingId?: number) {
   let generationUnavailable = false
-  await page.route('**/_fonts/**', route => route.abort())
-  // Keep the app's sign-in and reload redirects while replacing the identity provider.
-  await page.route(url => url.pathname.endsWith('/protocol/openid-connect/auth'), (route) => {
-    const { searchParams } = new URL(route.request().url())
-    const redirectUri = searchParams.get('redirect_uri')
-    const state = searchParams.get('state')
-    if (!redirectUri || !state) throw new Error('Mock Keycloak authorization requires redirect_uri and state')
-
-    const callback = new URL(redirectUri)
-    callback.searchParams.set('state', state)
-    callback.searchParams.set('code', 'sample-code')
-    return route.fulfill({ status: 302, headers: { location: callback.href } })
-  })
-  await page.route(url => url.pathname.endsWith('/protocol/openid-connect/token'), async (route) => {
-    const request = route.request()
-    const headers = {
-      ...corsHeaders,
-      'access-control-allow-origin': await request.headerValue('origin') ?? 'null',
-      'access-control-allow-credentials': 'true'
-    }
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
-
-    const claims = Buffer.from(JSON.stringify({ sub: 'sample-user', iat: 1760000000, exp: 1760003600 })).toString('base64url')
-    return route.fulfill({ headers, json: { access_token: `e30.${claims}.sample` } })
-  })
+  await mockKeycloak(page)
 
   await page.route(url => url.pathname.startsWith('/api/'), (route) => {
     const request = route.request()
