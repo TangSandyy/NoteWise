@@ -14,8 +14,15 @@ import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class FlashcardService {
+
+    // Logger zur Protokollierung der Karteikartengenerierung
+    private static final Logger log =
+            LoggerFactory.getLogger(FlashcardService.class);
 
     private final StudyDocumentRepository studyDocumentRepository;
     private final FlashcardRepository flashcardRepository;
@@ -133,8 +140,24 @@ public class FlashcardService {
                 </dokumenttext>
                 """.formatted(outputConverter.getFormat(), documentText);
 
-        // Sendet den fertigen Prompt an OpenAI und wartet auf die Antwort
-        String response = chatModel.call(prompt);
+        // Protokolliert den Beginn der Karteikartengenerierung
+        log.info("Starte KI-Aufruf für Dokumenttext mit {} Zeichen",
+                documentText.length());
+
+        // Misst die Dauer des KI-Aufrufs
+                long startTime = System.nanoTime();
+                String response;
+
+                try {
+                    response = chatModel.call(prompt);
+                } finally {
+                    double duration = (System.nanoTime() - startTime)
+                            / 1_000_000_000.0;
+
+                    // Protokolliert die Laufzeit auch bei einem Fehler
+                    log.info("KI-Aufruf beendet. Dauer: {} Sekunden", duration);
+                }
+
         // Bricht ab, wenn das Modell keinen verwertbaren Antworttext liefert
         if (response == null || response.isBlank()) {
             throw new IllegalStateException("Das Chatmodell hat keine Antwort geliefert.");
@@ -148,7 +171,13 @@ public class FlashcardService {
         }
 
         // Validiert die generierten Frage-Antwort-Paare
-        return validateCards(result.cards());
+        List<GeneratedCard> validCards = validateCards(result.cards());
+
+        // Protokolliert die Anzahl vor und nach der Validierung
+        log.info("Generierte Karten: {}, gültige Karten: {}",
+                result.cards().size(), validCards.size());
+
+        return validCards;
     }
 
     // Überprüft die generierten Karteikarten vor dem Speichern

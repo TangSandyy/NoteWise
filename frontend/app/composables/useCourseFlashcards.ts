@@ -52,7 +52,7 @@ export function useCourseFlashcards(courseId: string | number) {
     // The backend waits for AI generation before returning the saved cards.
     return $auth.fetch<Flashcard[]>(`${documentPath(documentId)}/flashcards`, {
       method: 'POST',
-      timeout: 120_000
+      timeout: 300_000
     })
   }
 
